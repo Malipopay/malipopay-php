@@ -1,0 +1,345 @@
+# Payments
+
+The Payments resource is at the heart of the MaliPoPay SDK. It lets you collect mobile money from customers, disburse funds to recipients, create payment links, verify transaction status, and more.
+
+All payment methods are accessed via `$malipopay->payments`.
+
+## Mobile Money Collection
+
+Collection triggers a USSD push to the customer's phone. The customer confirms the payment on their handset, and MaliPoPay processes the transaction. This is the most common integration pattern for e-commerce, bill payments, and subscription charging.
+
+### Supported Providers
+
+| Provider   | `provider` value | Network       |
+|------------|------------------|---------------|
+| M-Pesa     | `Vodacom`        | Vodacom       |
+| Airtel Money | `Airtel`       | Airtel        |
+| Mixx by Yas  | `Tigo`         | Tigo (MIC)    |
+| Halopesa   | `Halotel`        | Halotel       |
+| T-Pesa     | `TTCL`           | TTCL          |
+
+### Basic Collection
+
+```php
+use MaliPoPay\MaliPoPay;
+use MaliPoPay\Exceptions\MaliPoPayException;
+
+$malipopay = new MaliPoPay('your-api-key');
+
+try {
+    $result = $malipopay->payments->collect([
+        'amount'   => 15000,
+        'phone'    => '255754123456',
+        'provider' => 'Vodacom',
+    ]);
+
+    echo "Reference: " . $result['reference'] . "\n";
+    echo "Status: " . $result['status'] . "\n";
+} catch (MaliPoPayException $e) {
+    echo "Payment failed: " . $e->getMessage() . "\n";
+}
+```
+
+### Collection with Extra Metadata
+
+You can attach additional data to the payment for your own record-keeping:
+
+```php
+$result = $malipopay->payments->collect([
+    'amount'      => 50000,
+    'phone'       => '255678901234',
+    'provider'    => 'Airtel',
+    'description' => 'Monthly subscription - Premium Plan',
+    'reference'   => 'SUB-2024-00123',
+    'metadata'    => [
+        'customer_id' => 'cust_abc123',
+        'plan'        => 'premium',
+    ],
+]);
+```
+
+### Collection for Each Provider
+
+**M-Pesa (Vodacom)**
+
+```php
+$malipopay->payments->collect([
+    'amount'   => 25000,
+    'phone'    => '255712345678',
+    'provider' => 'Vodacom',
+]);
+```
+
+**Airtel Money**
+
+```php
+$malipopay->payments->collect([
+    'amount'   => 10000,
+    'phone'    => '255784567890',
+    'provider' => 'Airtel',
+]);
+```
+
+**Mixx by Yas (Tigo)**
+
+```php
+$malipopay->payments->collect([
+    'amount'   => 7500,
+    'phone'    => '255654321098',
+    'provider' => 'Tigo',
+]);
+```
+
+**Halopesa (Halotel)**
+
+```php
+$malipopay->payments->collect([
+    'amount'   => 3000,
+    'phone'    => '255624567890',
+    'provider' => 'Halotel',
+]);
+```
+
+**T-Pesa (TTCL)**
+
+```php
+$malipopay->payments->collect([
+    'amount'   => 20000,
+    'phone'    => '255412345678',
+    'provider' => 'TTCL',
+]);
+```
+
+## Disbursement
+
+Disbursement sends money from your MaliPoPay account to a mobile money wallet or bank account. Common use cases include salary payments, refunds, and agent commission payouts.
+
+```php
+try {
+    $result = $malipopay->payments->disburse([
+        'amount'   => 100000,
+        'phone'    => '255712345678',
+        'provider' => 'Vodacom',
+        'description' => 'Salary payment - March 2024',
+    ]);
+
+    echo "Disbursement reference: " . $result['reference'] . "\n";
+} catch (MaliPoPayException $e) {
+    echo "Disbursement failed: " . $e->getMessage() . "\n";
+}
+```
+
+### Bank Disbursement
+
+To send money to a bank account (CRDB, NMB, etc.), include the bank-specific fields:
+
+```php
+$result = $malipopay->payments->disburse([
+    'amount'         => 500000,
+    'accountNumber'  => '0150123456789',
+    'bankCode'       => 'CRDB',
+    'description'    => 'Vendor payment - Invoice #4521',
+]);
+```
+
+## Payment Verification
+
+After initiating a collection, the payment goes through several states. Always verify the final status rather than assuming success:
+
+```php
+// After collecting a payment, store the reference
+$reference = $result['reference'];
+
+// Later, verify the payment status
+$status = $malipopay->payments->verify($reference);
+
+if ($status['status'] === 'SUCCESS') {
+    // Payment confirmed -- activate the service
+    echo "Payment completed! Amount: TZS " . $status['amount'] . "\n";
+} elseif ($status['status'] === 'PENDING') {
+    // Customer hasn't confirmed yet -- check again later
+    echo "Still waiting for customer to confirm...\n";
+} else {
+    // Payment failed or was cancelled
+    echo "Payment did not go through: " . $status['status'] . "\n";
+}
+```
+
+### Get Payment by Reference
+
+If you need the full payment record (not just verification status):
+
+```php
+$payment = $malipopay->payments->get('PAY-2024-00123');
+```
+
+## Payment Links
+
+Payment links let you create a hosted checkout page that you can share with customers via SMS, email, or WhatsApp. The customer clicks the link, selects their payment method, and completes the transaction.
+
+This is ideal when you don't know the customer's phone number upfront or want to offer multiple payment options.
+
+```php
+$link = $malipopay->payments->createLink([
+    'amount'      => 75000,
+    'description' => 'Annual gym membership',
+    'customerName' => 'Juma Hamisi',
+    'customerPhone' => '255712345678',
+]);
+
+echo "Send this link to the customer: " . $link['paymentUrl'] . "\n";
+```
+
+### Payment Link V2
+
+The V2 endpoint offers additional customization:
+
+```php
+$link = $malipopay->payments->createLinkV2([
+    'amount'      => 150000,
+    'description' => 'Conference ticket - DevFest Dar 2024',
+    'customerName' => 'Amina Juma',
+    'expiresIn'   => 3600, // link expires in 1 hour
+]);
+```
+
+## Retry Failed Collections
+
+If a collection failed due to a transient issue (customer had insufficient balance, network timeout), you can retry it without creating a new payment:
+
+```php
+try {
+    $result = $malipopay->payments->retry('PAY-2024-00456');
+    echo "Retry initiated: " . $result['status'] . "\n";
+} catch (MaliPoPayException $e) {
+    echo "Retry failed: " . $e->getMessage() . "\n";
+}
+```
+
+> **When to retry vs. create a new payment:** Use `retry()` when the original payment is in a `FAILED` or `TIMEOUT` state. If the payment was `CANCELLED` by the customer, it's better to create a new collection so the customer gets a fresh USSD prompt.
+
+## Listing and Searching Payments
+
+### List All Payments
+
+```php
+// List recent payments (paginated)
+$payments = $malipopay->payments->list();
+
+foreach ($payments['items'] as $payment) {
+    echo $payment['reference'] . " - TZS " . $payment['amount'] . " - " . $payment['status'] . "\n";
+}
+```
+
+### List with Filters
+
+```php
+$payments = $malipopay->payments->list([
+    'page'     => 1,
+    'limit'    => 25,
+    'status'   => 'SUCCESS',
+    'provider' => 'Vodacom',
+]);
+```
+
+### Search Payments
+
+Search is useful when you need to find payments by partial reference, customer phone number, or date range:
+
+```php
+$results = $malipopay->payments->search([
+    'query' => '255712345678',
+]);
+
+// Or search by date range
+$results = $malipopay->payments->search([
+    'startDate' => '2024-01-01',
+    'endDate'   => '2024-01-31',
+]);
+```
+
+## Payment Approval
+
+Some payment configurations require manual approval before processing. This adds a layer of control for high-value transactions:
+
+```php
+// Approve a pending payment
+$malipopay->payments->approve([
+    'reference' => 'PAY-2024-00789',
+]);
+
+// Confirm the approval (two-step flow)
+$malipopay->payments->confirmApproval([
+    'reference' => 'PAY-2024-00789',
+    'otp'       => '123456',
+]);
+```
+
+## Dashboard Summary
+
+Get an overview of your payment activity for dashboards and reporting:
+
+```php
+$dashboard = $malipopay->payments->dashboard();
+
+echo "Total collections: TZS " . $dashboard['totalCollections'] . "\n";
+echo "Total disbursements: TZS " . $dashboard['totalDisbursements'] . "\n";
+echo "Pending count: " . $dashboard['pendingCount'] . "\n";
+```
+
+## Payment Reports
+
+Generate detailed payment reports for a date range:
+
+```php
+$report = $malipopay->payments->report([
+    'startDate' => '2024-01-01',
+    'endDate'   => '2024-03-31',
+    'format'    => 'json',
+]);
+```
+
+## Typical Collection Flow
+
+Here is the recommended end-to-end flow for collecting a payment:
+
+```php
+use MaliPoPay\MaliPoPay;
+use MaliPoPay\Exceptions\MaliPoPayException;
+use MaliPoPay\Exceptions\ValidationException;
+
+$malipopay = new MaliPoPay('your-api-key');
+
+// 1. Initiate the collection
+try {
+    $result = $malipopay->payments->collect([
+        'amount'   => 30000,
+        'phone'    => '255712345678',
+        'provider' => 'Vodacom',
+        'description' => 'Order #1234',
+    ]);
+
+    $reference = $result['reference'];
+    // Store $reference in your database
+
+} catch (ValidationException $e) {
+    // Invalid parameters (wrong phone format, amount too low, etc.)
+    echo "Validation error: " . $e->getMessage() . "\n";
+    return;
+} catch (MaliPoPayException $e) {
+    echo "Failed to initiate: " . $e->getMessage() . "\n";
+    return;
+}
+
+// 2. Set up a webhook to receive the final status (see webhooks.md)
+//    OR poll for the status:
+
+// 3. Verify the payment (e.g., from a cron job or webhook handler)
+$status = $malipopay->payments->verify($reference);
+
+if ($status['status'] === 'SUCCESS') {
+    // Mark order as paid, send receipt, etc.
+}
+```
+
+> **Best practice:** Don't poll in a loop. Use [webhooks](webhooks.md) to receive real-time notifications when a payment completes, fails, or times out. Polling should only be a fallback.
