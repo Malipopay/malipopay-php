@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MaliPoPay\Resources;
+
+use MaliPoPay\HttpClient;
+
+class Account
+{
+    private HttpClient $http;
+
+    public function __construct(HttpClient $http)
+    {
+        $this->http = $http;
+    }
+
+    /**
+     * List account transactions.
+     *
+     * @param array<string, mixed>|null $params
+     * @return mixed
+     */
+    public function transactions(?array $params = null): mixed
+    {
+        return $this->http->get('/api/v1/account/allTransaction', $params);
+    }
+
+    /**
+     * Search account transactions.
+     *
+     * @param array<string, mixed> $params
+     * @return mixed
+     */
+    public function searchTransactions(array $params): mixed
+    {
+        return $this->http->get('/api/v1/account/transaction/search', $params);
+    }
+
+    /**
+     * Get a single account transaction.
+     *
+     * @return mixed
+     */
+    public function getTransaction(string $id): mixed
+    {
+        return $this->http->get('/api/v1/account/transaction/' . urlencode($id));
+    }
+
+    /**
+     * Get reconciliation data.
+     *
+     * @param array<string, mixed>|null $params
+     * @return mixed
+     */
+    public function reconciliation(?array $params = null): mixed
+    {
+        return $this->http->get('/api/v1/account/reconciliation', $params);
+    }
+
+    /**
+     * Search reconciliation entries.
+     *
+     * @param array<string, mixed> $params
+     * @return mixed
+     */
+    public function searchReconciliation(array $params): mixed
+    {
+        return $this->http->get('/api/v1/account/reconciliation/search', $params);
+    }
+
+    /**
+     * Get a reconciliation entry by reference.
+     *
+     * @return mixed
+     */
+    public function getReconciliation(string $reference): mixed
+    {
+        return $this->http->get('/api/v1/account/reconciliation/' . urlencode($reference));
+    }
+
+    /**
+     * Get financial position report.
+     *
+     * @param array<string, mixed>|null $params
+     * @return mixed
+     */
+    public function financialPosition(?array $params = null): mixed
+    {
+        return $this->http->get('/api/v1/account/financialPosition', $params);
+    }
+
+    /**
+     * Get income statement report.
+     *
+     * @param array<string, mixed>|null $params
+     * @return mixed
+     */
+    public function incomeStatement(?array $params = null): mixed
+    {
+        return $this->http->get('/api/v1/account/incomeStatement', $params);
+    }
+
+    /**
+     * Get general ledger report.
+     *
+     * @param array<string, mixed>|null $params
+     * @return mixed
+     */
+    public function generalLedger(?array $params = null): mixed
+    {
+        return $this->http->get('/api/v1/account/generalLedger', $params);
+    }
+
+    /**
+     * Get trial balance report.
+     *
+     * @param array<string, mixed>|null $params
+     * @return mixed
+     */
+    public function trialBalance(?array $params = null): mixed
+    {
+        return $this->http->get('/api/v1/account/trialBalance', $params);
+    }
+}
