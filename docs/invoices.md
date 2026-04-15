@@ -7,10 +7,10 @@ All invoice methods are accessed via `$malipopay->invoices`.
 ## Creating an Invoice
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 try {
     $invoice = $malipopay->invoices->create([
@@ -36,7 +36,7 @@ try {
 
     echo "Invoice created: " . $invoice['invoiceNo'] . "\n";
     echo "Total: TZS " . $invoice['total'] . "\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }
 ```
@@ -133,7 +133,7 @@ $malipopay->invoices->recordPayment([
 This is useful when:
 
 - A customer pays in installments.
-- You receive payment through a channel outside MaliPoPay and want to keep the invoice status updated.
+- You receive payment through a channel outside Malipopay and want to keep the invoice status updated.
 - You want to track cash or bank transfer payments against the same invoice.
 
 ## Approving a Draft Invoice
@@ -178,10 +178,10 @@ echo "Outstanding: TZS " . $dashboard['totalOutstanding'] . "\n";
 ## Complete Example: Invoice-to-Payment Flow
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 // 1. Create the invoice
 $invoice = $malipopay->invoices->create([
@@ -221,7 +221,7 @@ try {
     ]);
 
     echo "Invoice paid in full!\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Payment collection failed: " . $e->getMessage() . "\n";
 }
 ```

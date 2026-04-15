@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
-class ConnectionException extends MaliPoPayException
+class ConnectionException extends MalipopayException
 {
     public function __construct(string $message = 'Connection failed')
     {

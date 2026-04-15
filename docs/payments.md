@@ -1,12 +1,12 @@
 # Payments
 
-The Payments resource is at the heart of the MaliPoPay SDK. It lets you collect mobile money from customers, disburse funds to recipients, create payment links, verify transaction status, and more.
+The Payments resource is at the heart of the Malipopay SDK. It lets you collect mobile money from customers, disburse funds to recipients, create payment links, verify transaction status, and more.
 
 All payment methods are accessed via `$malipopay->payments`.
 
 ## Mobile Money Collection
 
-Collection triggers a USSD push to the customer's phone. The customer confirms the payment on their handset, and MaliPoPay processes the transaction. This is the most common integration pattern for e-commerce, bill payments, and subscription charging.
+Collection triggers a USSD push to the customer's phone. The customer confirms the payment on their handset, and Malipopay processes the transaction. This is the most common integration pattern for e-commerce, bill payments, and subscription charging.
 
 ### Supported Providers
 
@@ -21,10 +21,10 @@ Collection triggers a USSD push to the customer's phone. The customer confirms t
 ### Basic Collection
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 try {
     $result = $malipopay->payments->collect([
@@ -35,7 +35,7 @@ try {
 
     echo "Reference: " . $result['reference'] . "\n";
     echo "Status: " . $result['status'] . "\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Payment failed: " . $e->getMessage() . "\n";
 }
 ```
@@ -112,7 +112,7 @@ $malipopay->payments->collect([
 
 ## Disbursement
 
-Disbursement sends money from your MaliPoPay account to a mobile money wallet or bank account. Common use cases include salary payments, refunds, and agent commission payouts.
+Disbursement sends money from your Malipopay account to a mobile money wallet or bank account. Common use cases include salary payments, refunds, and agent commission payouts.
 
 ```php
 try {
@@ -124,7 +124,7 @@ try {
     ]);
 
     echo "Disbursement reference: " . $result['reference'] . "\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Disbursement failed: " . $e->getMessage() . "\n";
 }
 ```
@@ -211,7 +211,7 @@ If a collection failed due to a transient issue (customer had insufficient balan
 try {
     $result = $malipopay->payments->retry('PAY-2024-00456');
     echo "Retry initiated: " . $result['status'] . "\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Retry failed: " . $e->getMessage() . "\n";
 }
 ```
@@ -304,11 +304,11 @@ $report = $malipopay->payments->report([
 Here is the recommended end-to-end flow for collecting a payment:
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
-use MaliPoPay\Exceptions\ValidationException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Exceptions\ValidationException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 // 1. Initiate the collection
 try {
@@ -326,7 +326,7 @@ try {
     // Invalid parameters (wrong phone format, amount too low, etc.)
     echo "Validation error: " . $e->getMessage() . "\n";
     return;
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Failed to initiate: " . $e->getMessage() . "\n";
     return;
 }

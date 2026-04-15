@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Tests;
+namespace Malipopay\Tests;
 
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Resources\Account;
-use MaliPoPay\Resources\Customers;
-use MaliPoPay\Resources\Invoices;
-use MaliPoPay\Resources\Payments;
-use MaliPoPay\Resources\Products;
-use MaliPoPay\Resources\References;
-use MaliPoPay\Resources\Sms;
-use MaliPoPay\Resources\Transactions;
-use MaliPoPay\Webhooks\WebhookVerifier;
+use Malipopay\Malipopay;
+use Malipopay\Resources\Account;
+use Malipopay\Resources\Customers;
+use Malipopay\Resources\Invoices;
+use Malipopay\Resources\Payments;
+use Malipopay\Resources\Products;
+use Malipopay\Resources\References;
+use Malipopay\Resources\Sms;
+use Malipopay\Resources\Transactions;
+use Malipopay\Webhooks\WebhookVerifier;
 use PHPUnit\Framework\TestCase;
 
 class ClientTest extends TestCase
@@ -21,20 +21,20 @@ class ClientTest extends TestCase
     public function testConstructorRequiresApiKey(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('MaliPoPay API key is required');
-        new MaliPoPay('');
+        $this->expectExceptionMessage('Malipopay API key is required');
+        new Malipopay('');
     }
 
     public function testConstructorCreatesInstance(): void
     {
-        $client = new MaliPoPay('test_api_key_123');
+        $client = new Malipopay('test_api_key_123');
 
-        $this->assertInstanceOf(MaliPoPay::class, $client);
+        $this->assertInstanceOf(Malipopay::class, $client);
     }
 
     public function testAllResourcesAreAvailable(): void
     {
-        $client = new MaliPoPay('test_api_key_123');
+        $client = new Malipopay('test_api_key_123');
 
         $this->assertInstanceOf(Payments::class, $client->payments);
         $this->assertInstanceOf(Customers::class, $client->customers);
@@ -49,16 +49,16 @@ class ClientTest extends TestCase
 
     public function testConstructorAcceptsUatEnvironment(): void
     {
-        $client = new MaliPoPay('test_api_key_123', [
+        $client = new Malipopay('test_api_key_123', [
             'environment' => 'uat',
         ]);
 
-        $this->assertInstanceOf(MaliPoPay::class, $client);
+        $this->assertInstanceOf(Malipopay::class, $client);
     }
 
     public function testConstructorAcceptsCustomOptions(): void
     {
-        $client = new MaliPoPay('test_api_key_123', [
+        $client = new Malipopay('test_api_key_123', [
             'environment' => 'production',
             'base_url' => 'https://custom-api.example.com',
             'timeout' => 60,
@@ -66,6 +66,6 @@ class ClientTest extends TestCase
             'webhook_secret' => 'whsec_test123',
         ]);
 
-        $this->assertInstanceOf(MaliPoPay::class, $client);
+        $this->assertInstanceOf(Malipopay::class, $client);
     }
 }

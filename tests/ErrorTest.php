@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Tests;
+namespace Malipopay\Tests;
 
-use MaliPoPay\Exceptions\ApiException;
-use MaliPoPay\Exceptions\AuthenticationException;
-use MaliPoPay\Exceptions\ConnectionException;
-use MaliPoPay\Exceptions\MaliPoPayException;
-use MaliPoPay\Exceptions\NotFoundException;
-use MaliPoPay\Exceptions\PermissionException;
-use MaliPoPay\Exceptions\RateLimitException;
-use MaliPoPay\Exceptions\ValidationException;
+use Malipopay\Exceptions\ApiException;
+use Malipopay\Exceptions\AuthenticationException;
+use Malipopay\Exceptions\ConnectionException;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Exceptions\NotFoundException;
+use Malipopay\Exceptions\PermissionException;
+use Malipopay\Exceptions\RateLimitException;
+use Malipopay\Exceptions\ValidationException;
 use PHPUnit\Framework\TestCase;
 
 class ErrorTest extends TestCase
 {
-    public function testMaliPoPayExceptionProperties(): void
+    public function testMalipopayExceptionProperties(): void
     {
-        $e = new MaliPoPayException('test error', 500, 1001, 'some details');
+        $e = new MalipopayException('test error', 500, 1001, 'some details');
 
         $this->assertSame('test error', $e->getMessage());
         $this->assertSame(500, $e->getStatusCode());
@@ -32,7 +32,7 @@ class ErrorTest extends TestCase
 
         $this->assertSame('Invalid API key', $e->getMessage());
         $this->assertSame(401, $e->getStatusCode());
-        $this->assertInstanceOf(MaliPoPayException::class, $e);
+        $this->assertInstanceOf(MalipopayException::class, $e);
     }
 
     public function testAuthenticationExceptionCustomMessage(): void
@@ -49,7 +49,7 @@ class ErrorTest extends TestCase
 
         $this->assertSame('Insufficient permissions', $e->getMessage());
         $this->assertSame(403, $e->getStatusCode());
-        $this->assertInstanceOf(MaliPoPayException::class, $e);
+        $this->assertInstanceOf(MalipopayException::class, $e);
     }
 
     public function testNotFoundException(): void
@@ -58,7 +58,7 @@ class ErrorTest extends TestCase
 
         $this->assertSame('Resource not found', $e->getMessage());
         $this->assertSame(404, $e->getStatusCode());
-        $this->assertInstanceOf(MaliPoPayException::class, $e);
+        $this->assertInstanceOf(MalipopayException::class, $e);
     }
 
     public function testValidationException(): void
@@ -69,7 +69,7 @@ class ErrorTest extends TestCase
         $this->assertSame('Validation failed', $e->getMessage());
         $this->assertSame(422, $e->getStatusCode());
         $this->assertSame($fields, $e->getFields());
-        $this->assertInstanceOf(MaliPoPayException::class, $e);
+        $this->assertInstanceOf(MalipopayException::class, $e);
     }
 
     public function testValidationExceptionWithoutFields(): void
@@ -86,7 +86,7 @@ class ErrorTest extends TestCase
         $this->assertSame('Rate limit exceeded', $e->getMessage());
         $this->assertSame(429, $e->getStatusCode());
         $this->assertSame(30, $e->getRetryAfter());
-        $this->assertInstanceOf(MaliPoPayException::class, $e);
+        $this->assertInstanceOf(MalipopayException::class, $e);
     }
 
     public function testRateLimitExceptionDefaults(): void
@@ -104,7 +104,7 @@ class ErrorTest extends TestCase
         $this->assertSame('Internal Server Error', $e->getMessage());
         $this->assertSame(500, $e->getStatusCode());
         $this->assertSame(5001, $e->getErrorCode());
-        $this->assertInstanceOf(MaliPoPayException::class, $e);
+        $this->assertInstanceOf(MalipopayException::class, $e);
     }
 
     public function testConnectionException(): void
@@ -113,7 +113,7 @@ class ErrorTest extends TestCase
 
         $this->assertSame('Connection failed', $e->getMessage());
         $this->assertNull($e->getStatusCode());
-        $this->assertInstanceOf(MaliPoPayException::class, $e);
+        $this->assertInstanceOf(MalipopayException::class, $e);
     }
 
     public function testConnectionExceptionCustomMessage(): void
@@ -125,7 +125,7 @@ class ErrorTest extends TestCase
 
     public function testExceptionHierarchy(): void
     {
-        $this->assertInstanceOf(\Exception::class, new MaliPoPayException('test'));
-        $this->assertInstanceOf(\Throwable::class, new MaliPoPayException('test'));
+        $this->assertInstanceOf(\Exception::class, new MalipopayException('test'));
+        $this->assertInstanceOf(\Throwable::class, new MalipopayException('test'));
     }
 }

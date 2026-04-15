@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
-class PermissionException extends MaliPoPayException
+class PermissionException extends MalipopayException
 {
     public function __construct(string $message = 'Insufficient permissions')
     {

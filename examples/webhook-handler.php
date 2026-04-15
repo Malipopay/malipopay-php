@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Example: Handle MaliPoPay webhook events
+ * Example: Handle Malipopay webhook events
  *
  * This example shows how to verify and process incoming
- * webhook notifications from MaliPoPay.
+ * webhook notifications from Malipopay.
  *
  * Deploy this as an endpoint at your callbackUrl, e.g.:
  *   https://yourapp.com/webhooks/malipopay
@@ -12,10 +12,10 @@
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$client = new MaliPoPay('your_api_key_here', [
+$client = new Malipopay('your_api_key_here', [
     'webhook_secret' => 'whsec_your_webhook_secret_here',
 ]);
 
@@ -65,7 +65,7 @@ try {
     http_response_code(200);
     echo json_encode(['received' => true]);
 
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     // Signature verification failed or invalid payload
     http_response_code(400);
     echo json_encode(['error' => $e->getMessage()]);

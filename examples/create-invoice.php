@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Example: Create and manage an invoice via MaliPoPay
+ * Example: Create and manage an invoice via Malipopay
  *
  * This example shows how to create an invoice, retrieve it,
  * and record a payment against it.
@@ -9,10 +9,10 @@
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$client = new MaliPoPay('your_api_key_here', [
+$client = new Malipopay('your_api_key_here', [
     'environment' => 'uat',
 ]);
 
@@ -62,6 +62,6 @@ try {
 
     echo "Payment recorded successfully.\n";
 
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }

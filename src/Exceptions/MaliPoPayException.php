@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
 use Exception;
 
-class MaliPoPayException extends Exception
+class MalipopayException extends Exception
 {
     protected ?int $statusCode;
     protected ?int $errorCode;

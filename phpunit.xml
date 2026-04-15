@@ -5,7 +5,7 @@
          colors="true"
          testdox="true">
     <testsuites>
-        <testsuite name="MaliPoPay SDK Tests">
+        <testsuite name="Malipopay SDK Tests">
             <directory>tests</directory>
         </testsuite>
     </testsuites>

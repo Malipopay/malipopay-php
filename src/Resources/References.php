@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Resources;
+namespace Malipopay\Resources;
 
-use MaliPoPay\HttpClient;
+use Malipopay\HttpClient;
 
 class References
 {
@@ -22,7 +22,7 @@ class References
      */
     public function banks(): mixed
     {
-        return $this->http->get('/api/v1/banks');
+        return $this->http->get('/api/v1/standard/banks');
     }
 
     /**
@@ -32,7 +32,7 @@ class References
      */
     public function institutions(): mixed
     {
-        return $this->http->get('/api/v1/institutions');
+        return $this->http->get('/api/v1/standard/institutions');
     }
 
     /**
@@ -42,7 +42,7 @@ class References
      */
     public function currencies(): mixed
     {
-        return $this->http->get('/api/v1/currency');
+        return $this->http->get('/api/v1/standard/currency');
     }
 
     /**
@@ -52,7 +52,7 @@ class References
      */
     public function countries(): mixed
     {
-        return $this->http->get('/api/v1/countries');
+        return $this->http->get('/api/v1/standard/countries');
     }
 
     /**
@@ -62,7 +62,7 @@ class References
      */
     public function businessTypes(): mixed
     {
-        return $this->http->get('/api/v1/businessType');
+        return $this->http->get('/api/v1/standard/businessType');
     }
 
     /**
@@ -72,6 +72,6 @@ class References
      */
     public function organizationalTypes(): mixed
     {
-        return $this->http->get('/api/v1/organizationalType');
+        return $this->http->get('/api/v1/standard/organizationalType');
     }
 }

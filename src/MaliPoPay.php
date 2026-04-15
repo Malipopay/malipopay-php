@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay;
+namespace Malipopay;
 
-use MaliPoPay\Resources\Account;
-use MaliPoPay\Resources\Customers;
-use MaliPoPay\Resources\Invoices;
-use MaliPoPay\Resources\Payments;
-use MaliPoPay\Resources\Products;
-use MaliPoPay\Resources\References;
-use MaliPoPay\Resources\Sms;
-use MaliPoPay\Resources\Transactions;
-use MaliPoPay\Webhooks\WebhookVerifier;
+use Malipopay\Resources\Account;
+use Malipopay\Resources\Customers;
+use Malipopay\Resources\Invoices;
+use Malipopay\Resources\Payments;
+use Malipopay\Resources\Products;
+use Malipopay\Resources\References;
+use Malipopay\Resources\Sms;
+use Malipopay\Resources\Transactions;
+use Malipopay\Webhooks\WebhookVerifier;
 
-class MaliPoPay
+class Malipopay
 {
     private const BASE_URLS = [
         'production' => 'https://core-prod.malipopay.co.tz',
@@ -37,7 +37,7 @@ class MaliPoPay
     private HttpClient $http;
 
     /**
-     * @param string $apiKey Your MaliPoPay API key
+     * @param string $apiKey Your Malipopay API key
      * @param array{
      *     environment?: 'production'|'uat',
      *     base_url?: string,
@@ -50,7 +50,7 @@ class MaliPoPay
     {
         if (empty($apiKey)) {
             throw new \InvalidArgumentException(
-                'MaliPoPay API key is required. Get yours at https://app.malipopay.co.tz'
+                'Malipopay API key is required. Get yours at https://app.malipopay.co.tz'
             );
         }
 

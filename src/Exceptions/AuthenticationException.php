@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
-class AuthenticationException extends MaliPoPayException
+class AuthenticationException extends MalipopayException
 {
     public function __construct(string $message = 'Invalid API key')
     {

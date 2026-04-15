@@ -1,16 +1,16 @@
 # Webhooks
 
-Webhooks let MaliPoPay push real-time notifications to your server when events happen -- a payment completes, a disbursement fails, an invoice is paid. Instead of polling the API, you set up an endpoint and MaliPoPay sends an HTTP POST request with the event data as soon as it occurs.
+Webhooks let Malipopay push real-time notifications to your server when events happen -- a payment completes, a disbursement fails, an invoice is paid. Instead of polling the API, you set up an endpoint and Malipopay sends an HTTP POST request with the event data as soon as it occurs.
 
 ## Setting Up a Webhook Endpoint
 
-1. Sign in to the MaliPoPay dashboard at [app.malipopay.co.tz](https://app.malipopay.co.tz).
+1. Sign in to the Malipopay dashboard at [app.malipopay.co.tz](https://app.malipopay.co.tz).
 2. Navigate to **Settings > Webhooks**.
 3. Enter your endpoint URL (e.g., `https://yourapp.co.tz/webhooks/malipopay`).
 4. Select the events you want to receive.
-5. Copy the **webhook secret** -- you'll use this to verify that incoming requests genuinely come from MaliPoPay.
+5. Copy the **webhook secret** -- you'll use this to verify that incoming requests genuinely come from Malipopay.
 
-> **Important:** Your endpoint must be publicly accessible over HTTPS. MaliPoPay will not deliver webhooks to `http://` URLs in production.
+> **Important:** Your endpoint must be publicly accessible over HTTPS. Malipopay will not deliver webhooks to `http://` URLs in production.
 
 ## Raw PHP Example
 
@@ -39,7 +39,7 @@ if (!hash_equals($expectedSignature, $signature)) {
 http_response_code(200);
 echo json_encode(['received' => true]);
 
-// Flush the response so MaliPoPay doesn't wait
+// Flush the response so Malipopay doesn't wait
 if (function_exists('fastcgi_finish_request')) {
     fastcgi_finish_request();
 }
@@ -81,8 +81,8 @@ The SDK provides a `WebhookVerifier` class that handles signature verification f
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-use MaliPoPay\WebhookVerifier;
-use MaliPoPay\Exceptions\WebhookVerificationException;
+use Malipopay\WebhookVerifier;
+use Malipopay\Exceptions\WebhookVerificationException;
 
 $payload = file_get_contents('php://input');
 $signature = $_SERVER['HTTP_X_MALIPOPAY_SIGNATURE'] ?? '';
@@ -106,14 +106,14 @@ try {
 
 ### Route
 
-Register the webhook route in `routes/api.php`. Exclude it from CSRF verification since MaliPoPay sends the request, not a browser:
+Register the webhook route in `routes/api.php`. Exclude it from CSRF verification since Malipopay sends the request, not a browser:
 
 ```php
 // routes/api.php
 
-use App\Http\Controllers\MaliPoPayWebhookController;
+use App\Http\Controllers\MalipopayWebhookController;
 
-Route::post('/webhooks/malipopay', [MaliPoPayWebhookController::class, 'handle']);
+Route::post('/webhooks/malipopay', [MalipopayWebhookController::class, 'handle']);
 ```
 
 If you're using Laravel's default CSRF middleware, add the route to the `$except` array in `App\Http\Middleware\VerifyCsrfToken`:
@@ -133,10 +133,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use MaliPoPay\WebhookVerifier;
-use MaliPoPay\Exceptions\WebhookVerificationException;
+use Malipopay\WebhookVerifier;
+use Malipopay\Exceptions\WebhookVerificationException;
 
-class MaliPoPayWebhookController extends Controller
+class MalipopayWebhookController extends Controller
 {
     public function handle(Request $request): JsonResponse
     {
@@ -145,7 +145,7 @@ class MaliPoPayWebhookController extends Controller
         try {
             $event = $verifier->verify(
                 $request->getContent(),
-                $request->header('X-MaliPoPay-Signature', '')
+                $request->header('X-Malipopay-Signature', '')
             );
         } catch (WebhookVerificationException $e) {
             return response()->json(['error' => 'Invalid signature'], 401);
@@ -158,7 +158,7 @@ class MaliPoPayWebhookController extends Controller
             'disbursement.completed' => dispatch(new \App\Jobs\HandleDisbursementCompleted($event['data'])),
             'disbursement.failed'    => dispatch(new \App\Jobs\HandleDisbursementFailed($event['data'])),
             'invoice.paid'           => dispatch(new \App\Jobs\HandleInvoicePaid($event['data'])),
-            default                  => logger()->info("Unhandled MaliPoPay event: {$event['event']}"),
+            default                  => logger()->info("Unhandled Malipopay event: {$event['event']}"),
         };
 
         return response()->json(['received' => true]);
@@ -210,15 +210,15 @@ class HandlePaymentCompleted implements ShouldQueue
 
 namespace App\Controller;
 
-use MaliPoPay\WebhookVerifier;
-use MaliPoPay\Exceptions\WebhookVerificationException;
+use Malipopay\WebhookVerifier;
+use Malipopay\Exceptions\WebhookVerificationException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Messenger\MessageBusInterface;
 
-class MaliPoPayWebhookController extends AbstractController
+class MalipopayWebhookController extends AbstractController
 {
     #[Route('/webhooks/malipopay', methods: ['POST'])]
     public function handle(Request $request, MessageBusInterface $bus): JsonResponse
@@ -228,7 +228,7 @@ class MaliPoPayWebhookController extends AbstractController
         try {
             $event = $verifier->verify(
                 $request->getContent(),
-                $request->headers->get('X-MaliPoPay-Signature', '')
+                $request->headers->get('X-Malipopay-Signature', '')
             );
         } catch (WebhookVerificationException $e) {
             return new JsonResponse(['error' => 'Invalid signature'], 401);
@@ -248,7 +248,7 @@ class MaliPoPayWebhookController extends AbstractController
 
 ## Event Types
 
-MaliPoPay sends the following webhook events:
+Malipopay sends the following webhook events:
 
 | Event | Description |
 |-------|-------------|
@@ -286,14 +286,14 @@ Every webhook POST body follows this structure:
 
 ### Respond 200 First, Process Later
 
-MaliPoPay waits up to 10 seconds for a response. If your endpoint takes too long, the delivery is marked as failed and retried. Always return `200` immediately, then process the event asynchronously:
+Malipopay waits up to 10 seconds for a response. If your endpoint takes too long, the delivery is marked as failed and retried. Always return `200` immediately, then process the event asynchronously:
 
 ```php
 // Bad -- processing before responding
 $event = json_decode(file_get_contents('php://input'), true);
 updateDatabase($event);        // This might take 3 seconds
 sendReceiptEmail($event);      // Another 2 seconds
-http_response_code(200);       // MaliPoPay might have already timed out
+http_response_code(200);       // Malipopay might have already timed out
 
 // Good -- respond first, process after
 http_response_code(200);
@@ -307,7 +307,7 @@ In Laravel, dispatch a queued job. In Symfony, use Messenger. In raw PHP, use `f
 
 ### Implement Idempotency
 
-MaliPoPay may deliver the same event more than once -- for example, if your server returned a 200 but the network dropped the response before MaliPoPay received it. Your handler must be safe to run multiple times for the same event:
+Malipopay may deliver the same event more than once -- for example, if your server returned a 200 but the network dropped the response before Malipopay received it. Your handler must be safe to run multiple times for the same event:
 
 ```php
 // Use the payment reference as an idempotency key
@@ -353,13 +353,13 @@ try {
     error_log("Webhook processed: " . $event['event'] . " - " . $event['data']['reference']);
 } catch (\Exception $e) {
     error_log("Webhook processing failed: " . $e->getMessage());
-    // Still return 200 -- you don't want MaliPoPay to retry if YOUR code has a bug
+    // Still return 200 -- you don't want Malipopay to retry if YOUR code has a bug
 }
 ```
 
 ### Test with UAT
 
-MaliPoPay's UAT environment sends real webhook requests to your endpoint. Use it to test your integration end-to-end before going live. You can trigger webhooks by making test payments in UAT.
+Malipopay's UAT environment sends real webhook requests to your endpoint. Use it to test your integration end-to-end before going live. You can trigger webhooks by making test payments in UAT.
 
 ### Use HTTPS
 

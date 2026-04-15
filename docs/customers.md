@@ -1,17 +1,17 @@
 # Customers
 
-The Customers resource lets you create, retrieve, search, and verify customer records in MaliPoPay. Storing customers centrally means you can associate payments and invoices with known identities, avoid asking for phone numbers repeatedly, and build a clearer picture of your transaction history.
+The Customers resource lets you create, retrieve, search, and verify customer records in Malipopay. Storing customers centrally means you can associate payments and invoices with known identities, avoid asking for phone numbers repeatedly, and build a clearer picture of your transaction history.
 
 All customer methods are accessed via `$malipopay->customers`.
 
 ## Creating a Customer
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\ValidationException;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\ValidationException;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 try {
     $customer = $malipopay->customers->create([
@@ -28,7 +28,7 @@ try {
     if ($e->getFields()) {
         print_r($e->getFields());
     }
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }
 ```
@@ -40,13 +40,13 @@ You can collect payments without creating a customer record first -- just pass t
 - You need to track payment history per person.
 - You send recurring invoices and want to pre-fill recipient details.
 - You want to verify a customer's mobile money identity before charging them.
-- Your business has a CRM and you want a single customer ID that ties your system to MaliPoPay.
+- Your business has a CRM and you want a single customer ID that ties your system to Malipopay.
 
 ## Retrieving a Customer
 
 ### By ID
 
-Every customer gets a unique MaliPoPay ID when created:
+Every customer gets a unique Malipopay ID when created:
 
 ```php
 $customer = $malipopay->customers->get('64a1b2c3d4e5f6a7b8c9d0e1');
@@ -55,7 +55,7 @@ echo $customer['name'] . " - " . $customer['phoneNumber'] . "\n";
 
 ### By Customer Number
 
-MaliPoPay assigns a human-readable customer number (e.g., `CUST-0001`):
+Malipopay assigns a human-readable customer number (e.g., `CUST-0001`):
 
 ```php
 $customer = $malipopay->customers->getByNumber('CUST-0001');
@@ -114,7 +114,7 @@ try {
 
     echo "Registered name: " . $verification['name'] . "\n";
     echo "Network: " . $verification['provider'] . "\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Verification failed: " . $e->getMessage() . "\n";
 }
 ```
@@ -128,11 +128,11 @@ try {
 ## Complete Example: Onboarding Flow
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
-use MaliPoPay\Exceptions\NotFoundException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Exceptions\NotFoundException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 $phone = '255712345678';
 
 // 1. Check if the customer already exists
@@ -145,7 +145,7 @@ try {
     try {
         $verification = $malipopay->customers->verify($phone);
         echo "We found you as: " . $verification['name'] . "\n";
-    } catch (MaliPoPayException $e) {
+    } catch (MalipopayException $e) {
         echo "Could not verify phone number.\n";
     }
 

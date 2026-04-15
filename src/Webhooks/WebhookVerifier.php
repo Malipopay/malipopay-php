@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Webhooks;
+namespace Malipopay\Webhooks;
 
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Exceptions\MalipopayException;
 
 class WebhookVerifier
 {
@@ -18,15 +18,15 @@ class WebhookVerifier
     /**
      * Verify a webhook signature.
      *
-     * @throws MaliPoPayException If no secret is provided.
+     * @throws MalipopayException If no secret is provided.
      */
     public function verify(string $payload, string $signature, ?string $secret = null): bool
     {
         $key = $secret ?? $this->secret;
 
         if ($key === null || $key === '') {
-            throw new MaliPoPayException(
-                'Webhook secret is required. Pass it to the MaliPoPay constructor or to this method.'
+            throw new MalipopayException(
+                'Webhook secret is required. Pass it to the Malipopay constructor or to this method.'
             );
         }
 
@@ -44,18 +44,18 @@ class WebhookVerifier
      * Verify the signature and parse the webhook event payload.
      *
      * @return array{type: string, data: array<string, mixed>, timestamp: string, reference?: string}
-     * @throws MaliPoPayException If verification fails or payload is invalid JSON.
+     * @throws MalipopayException If verification fails or payload is invalid JSON.
      */
     public function constructEvent(string $payload, string $signature, ?string $secret = null): array
     {
         if (!$this->verify($payload, $signature, $secret)) {
-            throw new MaliPoPayException('Webhook signature verification failed');
+            throw new MalipopayException('Webhook signature verification failed');
         }
 
         $decoded = json_decode($payload, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
-            throw new MaliPoPayException('Invalid webhook payload: not valid JSON');
+            throw new MalipopayException('Invalid webhook payload: not valid JSON');
         }
 
         return $decoded;

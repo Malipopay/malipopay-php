@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Resources;
+namespace Malipopay\Resources;
 
-use MaliPoPay\HttpClient;
+use Malipopay\HttpClient;
 
 class Products
 {

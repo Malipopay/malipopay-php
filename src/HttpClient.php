@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay;
+namespace Malipopay;
 
-use MaliPoPay\Exceptions\ApiException;
-use MaliPoPay\Exceptions\AuthenticationException;
-use MaliPoPay\Exceptions\ConnectionException;
-use MaliPoPay\Exceptions\MaliPoPayException;
-use MaliPoPay\Exceptions\NotFoundException;
-use MaliPoPay\Exceptions\PermissionException;
-use MaliPoPay\Exceptions\RateLimitException;
-use MaliPoPay\Exceptions\ValidationException;
+use Malipopay\Exceptions\ApiException;
+use Malipopay\Exceptions\AuthenticationException;
+use Malipopay\Exceptions\ConnectionException;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Exceptions\NotFoundException;
+use Malipopay\Exceptions\PermissionException;
+use Malipopay\Exceptions\RateLimitException;
+use Malipopay\Exceptions\ValidationException;
 
 class HttpClient
 {
@@ -158,7 +158,7 @@ class HttpClient
         return $decoded['data'] ?? $decoded;
     }
 
-    private function handleErrorResponse(int $httpCode, string $body, string $headers): MaliPoPayException
+    private function handleErrorResponse(int $httpCode, string $body, string $headers): MalipopayException
     {
         $parsed = json_decode($body, true);
         $message = $parsed['message'] ?? "HTTP $httpCode error";

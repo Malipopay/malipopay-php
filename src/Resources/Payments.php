@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Resources;
+namespace Malipopay\Resources;
 
-use MaliPoPay\HttpClient;
+use Malipopay\HttpClient;
 
 class Payments
 {
@@ -141,7 +141,7 @@ class Payments
      */
     public function createLink(array $params): mixed
     {
-        return $this->http->post('/api/v1/pay', $params);
+        return $this->http->post('/api/v1/payment/link', $params);
     }
 
     /**

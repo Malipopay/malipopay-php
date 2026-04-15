@@ -1,11 +1,11 @@
 # Error Handling
 
-The MaliPoPay PHP SDK uses exceptions to signal errors. Every exception extends the base `MaliPoPayException` class, so you can catch all SDK errors in one place or handle specific error types individually.
+The Malipopay PHP SDK uses exceptions to signal errors. Every exception extends the base `MalipopayException` class, so you can catch all SDK errors in one place or handle specific error types individually.
 
 ## Exception Hierarchy
 
 ```
-MaliPoPayException
+MalipopayException
   |-- AuthenticationException    (HTTP 401)
   |-- PermissionException        (HTTP 403)
   |-- NotFoundException          (HTTP 404)
@@ -15,17 +15,17 @@ MaliPoPayException
   |-- ConnectionException        (network/timeout)
 ```
 
-All exception classes live under the `MaliPoPay\Exceptions` namespace.
+All exception classes live under the `Malipopay\Exceptions` namespace.
 
 ## Catching All Errors
 
-The simplest approach -- catch `MaliPoPayException` to handle any SDK error:
+The simplest approach -- catch `MalipopayException` to handle any SDK error:
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 try {
     $result = $malipopay->payments->collect([
@@ -33,7 +33,7 @@ try {
         'phone'    => '255712345678',
         'provider' => 'Vodacom',
     ]);
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
     echo "Code: " . $e->getCode() . "\n";
 }
@@ -48,7 +48,7 @@ For production applications, catch specific exception types so you can respond a
 Thrown when your API key is invalid, expired, or missing.
 
 ```php
-use MaliPoPay\Exceptions\AuthenticationException;
+use Malipopay\Exceptions\AuthenticationException;
 
 try {
     $result = $malipopay->payments->collect([
@@ -76,7 +76,7 @@ try {
 Thrown when your API key is valid but doesn't have permission to perform the requested action.
 
 ```php
-use MaliPoPay\Exceptions\PermissionException;
+use Malipopay\Exceptions\PermissionException;
 
 try {
     $result = $malipopay->payments->disburse([
@@ -91,7 +91,7 @@ try {
 ```
 
 **Common causes:**
-- Disbursement is not enabled for your account (contact MaliPoPay support).
+- Disbursement is not enabled for your account (contact Malipopay support).
 - Your account is on a plan that doesn't include the requested feature.
 
 ### NotFoundException (404)
@@ -99,7 +99,7 @@ try {
 Thrown when the resource you're trying to access doesn't exist.
 
 ```php
-use MaliPoPay\Exceptions\NotFoundException;
+use Malipopay\Exceptions\NotFoundException;
 
 try {
     $payment = $malipopay->payments->get('PAY-DOES-NOT-EXIST');
@@ -118,7 +118,7 @@ try {
 Thrown when the request parameters are invalid. This exception provides access to the specific field errors:
 
 ```php
-use MaliPoPay\Exceptions\ValidationException;
+use Malipopay\Exceptions\ValidationException;
 
 try {
     $result = $malipopay->payments->collect([
@@ -150,7 +150,7 @@ try {
 Thrown when you've sent too many requests in a short period.
 
 ```php
-use MaliPoPay\Exceptions\RateLimitException;
+use Malipopay\Exceptions\RateLimitException;
 
 try {
     $result = $malipopay->payments->collect([
@@ -172,10 +172,10 @@ try {
 
 ### ApiException (5xx)
 
-Thrown when the MaliPoPay server encounters an internal error. These are transient -- retrying usually works.
+Thrown when the Malipopay server encounters an internal error. These are transient -- retrying usually works.
 
 ```php
-use MaliPoPay\Exceptions\ApiException;
+use Malipopay\Exceptions\ApiException;
 
 try {
     $result = $malipopay->payments->collect([
@@ -185,16 +185,16 @@ try {
     ]);
 } catch (ApiException $e) {
     // Server-side error -- safe to retry
-    error_log("MaliPoPay server error: " . $e->getMessage());
+    error_log("Malipopay server error: " . $e->getMessage());
 }
 ```
 
 ### ConnectionException
 
-Thrown when the SDK can't connect to the MaliPoPay API at all -- DNS failure, network timeout, SSL error, etc.
+Thrown when the SDK can't connect to the Malipopay API at all -- DNS failure, network timeout, SSL error, etc.
 
 ```php
-use MaliPoPay\Exceptions\ConnectionException;
+use Malipopay\Exceptions\ConnectionException;
 
 try {
     $result = $malipopay->payments->collect([
@@ -218,17 +218,17 @@ try {
 For production code, handle exceptions from most specific to least specific:
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\AuthenticationException;
-use MaliPoPay\Exceptions\PermissionException;
-use MaliPoPay\Exceptions\NotFoundException;
-use MaliPoPay\Exceptions\ValidationException;
-use MaliPoPay\Exceptions\RateLimitException;
-use MaliPoPay\Exceptions\ApiException;
-use MaliPoPay\Exceptions\ConnectionException;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\AuthenticationException;
+use Malipopay\Exceptions\PermissionException;
+use Malipopay\Exceptions\NotFoundException;
+use Malipopay\Exceptions\ValidationException;
+use Malipopay\Exceptions\RateLimitException;
+use Malipopay\Exceptions\ApiException;
+use Malipopay\Exceptions\ConnectionException;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 try {
     $result = $malipopay->payments->collect([
@@ -263,14 +263,14 @@ try {
     echo "Rate limited. Retry in " . $e->getRetryAfter() . "s\n";
 
 } catch (ApiException $e) {
-    // MaliPoPay server error -- safe to retry with backoff
+    // Malipopay server error -- safe to retry with backoff
     echo "Server error: " . $e->getMessage() . "\n";
 
 } catch (ConnectionException $e) {
     // Network issue -- check connectivity
     echo "Network error: " . $e->getMessage() . "\n";
 
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     // Catch-all for any other SDK error
     echo "Unexpected error: " . $e->getMessage() . "\n";
 }
@@ -283,7 +283,7 @@ Not every error should be retried. Here's a guide:
 | Exception | Retry? | Strategy |
 |-----------|--------|----------|
 | `AuthenticationException` | No | Fix your API key. |
-| `PermissionException` | No | Contact MaliPoPay support to enable the feature. |
+| `PermissionException` | No | Contact Malipopay support to enable the feature. |
 | `NotFoundException` | No | The resource doesn't exist. Check the ID/reference. |
 | `ValidationException` | No | Fix the request parameters. |
 | `RateLimitException` | Yes | Wait for `getRetryAfter()` seconds, then retry. |
@@ -293,11 +293,11 @@ Not every error should be retried. Here's a guide:
 ### Exponential Backoff Example
 
 ```php
-use MaliPoPay\Exceptions\ApiException;
-use MaliPoPay\Exceptions\ConnectionException;
-use MaliPoPay\Exceptions\RateLimitException;
+use Malipopay\Exceptions\ApiException;
+use Malipopay\Exceptions\ConnectionException;
+use Malipopay\Exceptions\RateLimitException;
 
-function collectWithRetry(MaliPoPay $malipopay, array $params, int $maxRetries = 3): array
+function collectWithRetry(Malipopay $malipopay, array $params, int $maxRetries = 3): array
 {
     $attempt = 0;
 
@@ -340,6 +340,6 @@ $result = collectWithRetry($malipopay, [
 | `Phone number must start with 255` | Phone not in international format | Use `255712345678`, not `0712345678` |
 | `Amount must be at least 1000` | Amount below the minimum | Check the minimum for the provider |
 | `Invalid provider` | Typo in the provider name | Use one of: `Vodacom`, `Airtel`, `Tigo`, `Halotel`, `TTCL` |
-| `Insufficient balance` | Your MaliPoPay account balance is too low for a disbursement | Top up your account in the dashboard |
+| `Insufficient balance` | Your Malipopay account balance is too low for a disbursement | Top up your account in the dashboard |
 | `Duplicate reference` | You sent the same reference twice | Use a unique reference for each payment |
 | `Request timeout` | The API didn't respond in time | Increase the `timeout` option or retry |

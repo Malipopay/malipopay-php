@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
-class ValidationException extends MaliPoPayException
+class ValidationException extends MalipopayException
 {
     /** @var array<string, string>|null */
     protected ?array $fields;

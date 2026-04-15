@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Example: Collect mobile money payment via MaliPoPay
+ * Example: Collect mobile money payment via Malipopay
  *
  * This example shows how to initiate a mobile money collection
  * from a customer's phone (USSD push to customer).
@@ -9,11 +9,11 @@
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
-use MaliPoPay\Exceptions\ValidationException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Exceptions\ValidationException;
 
-$client = new MaliPoPay('your_api_key_here', [
+$client = new Malipopay('your_api_key_here', [
     'environment' => 'uat', // Use 'production' for live
 ]);
 
@@ -43,7 +43,7 @@ try {
             echo "  - $field: $error\n";
         }
     }
-} catch (MaliPoPayException $e) {
-    echo "MaliPoPay error: " . $e->getMessage() . "\n";
+} catch (MalipopayException $e) {
+    echo "Malipopay error: " . $e->getMessage() . "\n";
     echo "Status code: " . $e->getStatusCode() . "\n";
 }

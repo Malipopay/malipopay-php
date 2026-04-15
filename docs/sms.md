@@ -7,10 +7,10 @@ All SMS methods are accessed via `$malipopay->sms`.
 ## Sending a Single SMS
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 try {
     $result = $malipopay->sms->send([
@@ -20,7 +20,7 @@ try {
 
     echo "Message ID: " . $result['messageId'] . "\n";
     echo "Status: " . $result['status'] . "\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "SMS failed: " . $e->getMessage() . "\n";
 }
 ```
@@ -58,7 +58,7 @@ try {
     echo "Total recipients: " . $result['totalRecipients'] . "\n";
     echo "Accepted: " . $result['accepted'] . "\n";
     echo "Rejected: " . $result['rejected'] . "\n";
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Bulk SMS failed: " . $e->getMessage() . "\n";
 }
 ```
@@ -136,9 +136,9 @@ echo "Delivered at: " . ($status['deliveredAt'] ?? 'N/A') . "\n";
 A sender ID is the name that appears as the "from" field on the recipient's phone. In Tanzania, sender IDs must follow TCRA (Tanzania Communications Regulatory Authority) rules:
 
 - **Maximum 11 characters** -- alphanumeric, no spaces or special characters.
-- **Must be registered** -- contact MaliPoPay support to register your sender ID before using it.
+- **Must be registered** -- contact Malipopay support to register your sender ID before using it.
 - **Approval takes 1-3 business days** -- plan ahead when setting up a new sender ID.
-- **Default sender ID** -- if you don't specify one, MaliPoPay uses a shared default.
+- **Default sender ID** -- if you don't specify one, Malipopay uses a shared default.
 
 Good sender IDs: `MYSHOP`, `CLINICTZ`, `BARAKA`, `PAYALERT`
 
@@ -147,10 +147,10 @@ Bad sender IDs: `My Shop` (spaces), `A_VERY_LONG_NAME` (too long), `$CASH$` (spe
 ## Complete Example: Payment Receipt via SMS
 
 ```php
-use MaliPoPay\MaliPoPay;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Malipopay;
+use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 // 1. Collect payment
 try {
@@ -169,13 +169,13 @@ try {
         'senderId' => 'MYSHOP',
     ]);
 
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }
 ```
 
 ## SMS Pricing
 
-SMS pricing depends on your MaliPoPay plan and volume. Messages to all Tanzanian networks are supported. Check your dashboard under **Settings > SMS** for your current rates and balance.
+SMS pricing depends on your Malipopay plan and volume. Messages to all Tanzanian networks are supported. Check your dashboard under **Settings > SMS** for your current rates and balance.
 
 > **Tip:** Use the UAT environment to test SMS integration without incurring charges. UAT SMS messages are simulated and won't actually be delivered to the phone.

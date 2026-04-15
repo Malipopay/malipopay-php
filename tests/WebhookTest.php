@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Tests;
+namespace Malipopay\Tests;
 
-use MaliPoPay\Exceptions\MaliPoPayException;
-use MaliPoPay\Webhooks\WebhookVerifier;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Webhooks\WebhookVerifier;
 use PHPUnit\Framework\TestCase;
 
 class WebhookTest extends TestCase
@@ -63,7 +63,7 @@ class WebhookTest extends TestCase
     {
         $verifier = new WebhookVerifier();
 
-        $this->expectException(MaliPoPayException::class);
+        $this->expectException(MalipopayException::class);
         $this->expectExceptionMessage('Webhook secret is required');
 
         $verifier->verify('{}', 'sha256=abc');
@@ -100,7 +100,7 @@ class WebhookTest extends TestCase
     {
         $verifier = new WebhookVerifier($this->secret);
 
-        $this->expectException(MaliPoPayException::class);
+        $this->expectException(MalipopayException::class);
         $this->expectExceptionMessage('Webhook signature verification failed');
 
         $verifier->constructEvent('{}', 'sha256=invalid');
@@ -112,7 +112,7 @@ class WebhookTest extends TestCase
         $payload = 'not-json';
         $signature = WebhookVerifier::sign($payload, $this->secret);
 
-        $this->expectException(MaliPoPayException::class);
+        $this->expectException(MalipopayException::class);
         $this->expectExceptionMessage('Invalid webhook payload');
 
         $verifier->constructEvent($payload, $signature);

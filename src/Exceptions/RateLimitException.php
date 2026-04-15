@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
-class RateLimitException extends MaliPoPayException
+class RateLimitException extends MalipopayException
 {
     protected ?int $retryAfter;
 

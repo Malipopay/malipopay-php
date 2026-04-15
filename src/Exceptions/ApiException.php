@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
-class ApiException extends MaliPoPayException
+class ApiException extends MalipopayException
 {
     public function __construct(string $message, int $statusCode, ?int $errorCode = null)
     {

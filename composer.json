@@ -1,6 +1,6 @@
 {
     "name": "malipopay/malipopay-php",
-    "description": "Official PHP SDK for the MaliPoPay payment platform (Tanzania)",
+    "description": "Official PHP SDK for the Malipopay payment platform (Tanzania)",
     "type": "library",
     "license": "MIT",
     "keywords": ["malipopay", "payments", "mobile-money", "tanzania", "sdk", "fintech"],
@@ -21,12 +21,12 @@
     },
     "autoload": {
         "psr-4": {
-            "MaliPoPay\\": "src/"
+            "Malipopay\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "MaliPoPay\\Tests\\": "tests/"
+            "Malipopay\\Tests\\": "tests/"
         }
     },
     "scripts": {

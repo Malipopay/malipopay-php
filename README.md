@@ -1,6 +1,6 @@
-# MaliPoPay PHP SDK
+# Malipopay PHP SDK
 
-The official PHP SDK for the [MaliPoPay](https://malipopay.co.tz) payment platform (Tanzania).
+The official PHP SDK for the [Malipopay](https://malipopay.co.tz) payment platform (Tanzania).
 
 ## Requirements
 
@@ -17,9 +17,9 @@ composer require malipopay/malipopay-php
 ## Quick Start
 
 ```php
-use MaliPoPay\MaliPoPay;
+use Malipopay\Malipopay;
 
-$client = new MaliPoPay('your_api_key');
+$client = new Malipopay('your_api_key');
 
 // Collect mobile money
 $payment = $client->payments->collect([
@@ -34,7 +34,7 @@ $payment = $client->payments->collect([
 ## Configuration
 
 ```php
-$client = new MaliPoPay('your_api_key', [
+$client = new Malipopay('your_api_key', [
     'environment' => 'uat',          // 'production' (default) or 'uat'
     'base_url' => 'https://...',     // Override base URL
     'timeout' => 60,                 // Request timeout in seconds (default: 30)
@@ -251,7 +251,7 @@ try {
     }
 
     http_response_code(200);
-} catch (\MaliPoPay\Exceptions\MaliPoPayException $e) {
+} catch (\Malipopay\Exceptions\MalipopayException $e) {
     http_response_code(400);
 }
 ```
@@ -273,13 +273,13 @@ try {
 
 ## Error Handling
 
-All errors extend `MaliPoPay\Exceptions\MaliPoPayException`:
+All errors extend `Malipopay\Exceptions\MalipopayException`:
 
 ```php
-use MaliPoPay\Exceptions\AuthenticationException;
-use MaliPoPay\Exceptions\ValidationException;
-use MaliPoPay\Exceptions\RateLimitException;
-use MaliPoPay\Exceptions\MaliPoPayException;
+use Malipopay\Exceptions\AuthenticationException;
+use Malipopay\Exceptions\ValidationException;
+use Malipopay\Exceptions\RateLimitException;
+use Malipopay\Exceptions\MalipopayException;
 
 try {
     $client->payments->collect([...]);
@@ -289,7 +289,7 @@ try {
     // 422 - Check $e->getFields() for field-level errors
 } catch (RateLimitException $e) {
     // 429 - Retry after $e->getRetryAfter() seconds
-} catch (MaliPoPayException $e) {
+} catch (MalipopayException $e) {
     // Any other API error
     echo $e->getMessage();
     echo $e->getStatusCode();
@@ -331,7 +331,7 @@ Copyright (c) 2026 Lockwood Technology Ltd.
 | [Python](https://github.com/Malipopay/malipopay-python) | `pip install malipopay` |
 | [PHP](https://github.com/Malipopay/malipopay-php) | `composer require malipopay/malipopay-php` |
 | [Java](https://github.com/Malipopay/malipopay-java) | Maven / Gradle |
-| [.NET](https://github.com/Malipopay/malipopay-dotnet) | `dotnet add package MaliPoPay` |
+| [.NET](https://github.com/Malipopay/malipopay-dotnet) | `dotnet add package Malipopay` |
 | [Ruby](https://github.com/Malipopay/malipopay-ruby) | `gem install malipopay` |
 
 [API Reference](https://developers.malipopay.co.tz) | [OpenAPI Spec](https://github.com/Malipopay/malipopay-openapi) | [Test Scenarios](https://github.com/Malipopay/malipopay-sdk-tests)

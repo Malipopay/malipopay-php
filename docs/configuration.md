@@ -1,15 +1,15 @@
 # Configuration
 
-The MaliPoPay PHP SDK is configured through the constructor's options array. This page covers every available option and how to tune the SDK for your environment.
+The Malipopay PHP SDK is configured through the constructor's options array. This page covers every available option and how to tune the SDK for your environment.
 
 ## Basic Setup
 
 At minimum, you need your API key:
 
 ```php
-use MaliPoPay\MaliPoPay;
+use Malipopay\Malipopay;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 ```
 
 This connects to the **production** environment with default settings.
@@ -19,7 +19,7 @@ This connects to the **production** environment with default settings.
 Pass an associative array as the second argument to customize behavior:
 
 ```php
-$malipopay = new MaliPoPay('your-api-key', [
+$malipopay = new Malipopay('your-api-key', [
     'environment'    => 'uat',
     'base_url'       => null,
     'timeout'        => 30,
@@ -32,7 +32,7 @@ $malipopay = new MaliPoPay('your-api-key', [
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
-| `environment` | `string` | `'production'` | Which MaliPoPay environment to connect to. Accepts `'production'` or `'uat'`. |
+| `environment` | `string` | `'production'` | Which Malipopay environment to connect to. Accepts `'production'` or `'uat'`. |
 | `base_url` | `string\|null` | `null` | Override the base URL entirely. When set, this takes precedence over `environment`. |
 | `timeout` | `int` | `30` | HTTP request timeout in seconds. |
 | `retries` | `int` | `0` | Number of automatic retries for transient errors (5xx, timeouts). |
@@ -40,7 +40,7 @@ $malipopay = new MaliPoPay('your-api-key', [
 
 ## Environment Selection
 
-MaliPoPay provides two completely separate environments:
+Malipopay provides two completely separate environments:
 
 | Environment | Base URL | Purpose |
 |-------------|----------|---------|
@@ -53,12 +53,12 @@ Always develop and test against UAT first. It behaves identically to production 
 
 ```php
 // Development / testing
-$malipopay = new MaliPoPay('your-uat-api-key', [
+$malipopay = new Malipopay('your-uat-api-key', [
     'environment' => 'uat',
 ]);
 
 // Production
-$malipopay = new MaliPoPay('your-production-api-key', [
+$malipopay = new Malipopay('your-production-api-key', [
     'environment' => 'production',
 ]);
 ```
@@ -71,7 +71,7 @@ A common pattern is to pull the environment from an environment variable or conf
 
 ```php
 // Using PHP environment variables
-$malipopay = new MaliPoPay(getenv('MALIPOPAY_API_KEY'), [
+$malipopay = new Malipopay(getenv('MALIPOPAY_API_KEY'), [
     'environment' => getenv('MALIPOPAY_ENV') ?: 'production',
 ]);
 ```
@@ -87,7 +87,7 @@ $malipopay = new MaliPoPay(getenv('MALIPOPAY_API_KEY'), [
 ],
 
 // Usage
-$malipopay = new MaliPoPay(config('services.malipopay.key'), [
+$malipopay = new Malipopay(config('services.malipopay.key'), [
     'environment'    => config('services.malipopay.environment'),
     'webhook_secret' => config('services.malipopay.webhook_secret'),
 ]);
@@ -98,7 +98,7 @@ $malipopay = new MaliPoPay(config('services.malipopay.key'), [
 If you need to point the SDK at a custom URL -- for example, a local proxy, a mock server during tests, or a staging environment:
 
 ```php
-$malipopay = new MaliPoPay('your-api-key', [
+$malipopay = new Malipopay('your-api-key', [
     'base_url' => 'http://localhost:8080',
 ]);
 ```
@@ -111,7 +111,7 @@ The default timeout is 30 seconds. Mobile money transactions can take time becau
 
 ```php
 // Increase timeout for slow networks
-$malipopay = new MaliPoPay('your-api-key', [
+$malipopay = new Malipopay('your-api-key', [
     'timeout' => 60,  // 60 seconds
 ]);
 ```
@@ -128,7 +128,7 @@ If a request exceeds the timeout, the SDK throws a `ConnectionException`.
 The SDK can automatically retry requests that fail due to transient errors (HTTP 5xx, network timeouts). The retry count does not include the initial attempt:
 
 ```php
-$malipopay = new MaliPoPay('your-api-key', [
+$malipopay = new Malipopay('your-api-key', [
     'retries' => 3,  // Initial attempt + up to 3 retries = 4 total attempts
 ]);
 ```
@@ -142,7 +142,7 @@ Retries use exponential backoff (1 second, 2 seconds, 4 seconds, etc.). Only tra
 Under the hood, the SDK uses PHP's cURL extension. If you need to customize cURL behavior -- for example, to use a proxy or disable SSL verification during local development -- you can pass cURL options:
 
 ```php
-$malipopay = new MaliPoPay('your-api-key', [
+$malipopay = new Malipopay('your-api-key', [
     'curl_options' => [
         CURLOPT_PROXY     => 'http://proxy.yourcompany.com:8080',
         CURLOPT_PROXYAUTH => CURLAUTH_BASIC,
@@ -156,7 +156,7 @@ During local development with self-signed certificates, you may need to disable 
 
 ```php
 // DEVELOPMENT ONLY -- do not use in production
-$malipopay = new MaliPoPay('your-uat-api-key', [
+$malipopay = new Malipopay('your-uat-api-key', [
     'environment'  => 'uat',
     'curl_options' => [
         CURLOPT_SSL_VERIFYPEER => false,
@@ -174,9 +174,9 @@ Here's a production-ready configuration that pulls everything from environment v
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-use MaliPoPay\MaliPoPay;
+use Malipopay\Malipopay;
 
-$malipopay = new MaliPoPay(getenv('MALIPOPAY_API_KEY'), [
+$malipopay = new Malipopay(getenv('MALIPOPAY_API_KEY'), [
     'environment'    => getenv('MALIPOPAY_ENV') ?: 'production',
     'timeout'        => (int) (getenv('MALIPOPAY_TIMEOUT') ?: 30),
     'retries'        => (int) (getenv('MALIPOPAY_RETRIES') ?: 2),

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace MaliPoPay\Exceptions;
+namespace Malipopay\Exceptions;
 
-class NotFoundException extends MaliPoPayException
+class NotFoundException extends MalipopayException
 {
     public function __construct(string $message = 'Resource not found')
     {

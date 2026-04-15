@@ -1,4 +1,4 @@
-# Getting Started with MaliPoPay PHP SDK
+# Getting Started with Malipopay PHP SDK
 
 ## Prerequisites
 
@@ -6,7 +6,7 @@ Before installing the SDK, make sure your environment meets these requirements:
 
 - **PHP 8.0 or higher** -- The SDK uses modern PHP features like readonly properties and named arguments.
 - **Composer** -- PHP's dependency manager. Install it from [getcomposer.org](https://getcomposer.org).
-- **ext-curl** -- Required for HTTP communication with the MaliPoPay API.
+- **ext-curl** -- Required for HTTP communication with the Malipopay API.
 - **ext-json** -- Required for encoding and decoding API request/response payloads.
 
 Most standard PHP installations already include both extensions. You can verify with:
@@ -27,11 +27,11 @@ This will add the package to your `composer.json` and download it into `vendor/`
 
 ## Getting Your API Key
 
-1. Sign in to the MaliPoPay dashboard at [app.malipopay.co.tz](https://app.malipopay.co.tz).
+1. Sign in to the Malipopay dashboard at [app.malipopay.co.tz](https://app.malipopay.co.tz).
 2. Navigate to **Settings > API Keys**.
 3. Copy your API key. Keep it secret -- treat it like a password.
 
-> **Tip:** MaliPoPay provides two environments. Your dashboard will show separate API keys for **Production** and **UAT (testing)**. Always start with UAT during development so you don't trigger real mobile money transactions.
+> **Tip:** Malipopay provides two environments. Your dashboard will show separate API keys for **Production** and **UAT (testing)**. Always start with UAT during development so you don't trigger real mobile money transactions.
 
 ## Your First Payment in 5 Lines
 
@@ -42,9 +42,9 @@ Here is the fastest way to collect a mobile money payment from a customer:
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-use MaliPoPay\MaliPoPay;
+use Malipopay\Malipopay;
 
-$malipopay = new MaliPoPay('your-api-key');
+$malipopay = new Malipopay('your-api-key');
 
 $payment = $malipopay->payments->collect([
     'amount'   => 5000,
@@ -63,12 +63,12 @@ By default the SDK connects to **production**. During development and testing, y
 
 ```php
 // UAT / testing environment
-$malipopay = new MaliPoPay('your-uat-api-key', [
+$malipopay = new Malipopay('your-uat-api-key', [
     'environment' => 'uat',
 ]);
 
 // Production (default -- you can omit the options array)
-$malipopay = new MaliPoPay('your-production-api-key', [
+$malipopay = new Malipopay('your-production-api-key', [
     'environment' => 'production',
 ]);
 ```
@@ -83,7 +83,7 @@ The two environments are completely separate. Each has its own base URL:
 If you need to point the SDK at a custom URL (for example, a local proxy during development), use the `base_url` option:
 
 ```php
-$malipopay = new MaliPoPay('your-api-key', [
+$malipopay = new Malipopay('your-api-key', [
     'base_url' => 'http://localhost:8080',
 ]);
 ```
