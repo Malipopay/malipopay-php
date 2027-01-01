@@ -153,17 +153,30 @@ $reference = $result['reference'];
 // Later, verify the payment status
 $status = $malipopay->payments->verify($reference);
 
-if ($status['status'] === 'SUCCESS') {
-    // Payment confirmed -- activate the service
+if (in_array($status['status'], ['SUCCESSFUL', 'PAID'], true)) {
+    // Payment confirmed: activate the service
     echo "Payment completed! Amount: TZS " . $status['amount'] . "\n";
-} elseif ($status['status'] === 'PENDING') {
-    // Customer hasn't confirmed yet -- check again later
-    echo "Still waiting for customer to confirm...\n";
-} else {
-    // Payment failed or was cancelled
+} elseif (in_array($status['status'], ['FAILED', 'REJECTED', 'CUSTOMER_REJECTED', 'CANCELLED', 'EXPIRED'], true)) {
+    // Closed without payment
     echo "Payment did not go through: " . $status['status'] . "\n";
+} else {
+    // Still open: the customer can still pay. Check again later, do not collect again.
+    echo "Still waiting for customer to confirm...\n";
 }
 ```
+
+### Payment Statuses
+
+| Status | Meaning |
+| ------ | ------- |
+| `SUCCESSFUL`, `PAID` | The money arrived |
+| `PARTIAL` | Part of the amount arrived, the rest can still be paid |
+| `PENDING`, `PROCESSING`, `PROCESSED`, `APPROVED` | Still open: the customer can still pay, or the payout is on its way |
+| `AWAITING_APPROVAL` | Waiting for someone in your business to approve it |
+| `SUSPENDED` | Paused by your business |
+| `FAILED`, `REJECTED`, `CUSTOMER_REJECTED`, `CANCELLED`, `EXPIRED` | Closed without payment |
+
+Treat a status you do not know as still open, and do not collect again because of it.
 
 ### Get Payment by Reference
 
@@ -216,7 +229,7 @@ try {
 }
 ```
 
-> **When to retry vs. create a new payment:** Use `retry()` when the original payment is in a `FAILED` or `TIMEOUT` state. If the payment was `CANCELLED` by the customer, it's better to create a new collection so the customer gets a fresh USSD prompt.
+> **When to retry vs. create a new payment:** Use `retry()` when the original payment is in the `FAILED` status. If the payment was `CANCELLED` by the customer, it's better to create a new collection so the customer gets a fresh USSD prompt.
 
 ## Listing and Searching Payments
 
@@ -226,7 +239,7 @@ try {
 // List recent payments (paginated)
 $payments = $malipopay->payments->list();
 
-foreach ($payments['items'] as $payment) {
+foreach ($payments['docs'] as $payment) {
     echo $payment['reference'] . " - TZS " . $payment['amount'] . " - " . $payment['status'] . "\n";
 }
 ```
@@ -237,7 +250,7 @@ foreach ($payments['items'] as $payment) {
 $payments = $malipopay->payments->list([
     'page'     => 1,
     'limit'    => 25,
-    'status'   => 'SUCCESS',
+    'status'   => 'SUCCESSFUL',
     'provider' => 'Vodacom',
 ]);
 ```
@@ -337,7 +350,7 @@ try {
 // 3. Verify the payment (e.g., from a cron job or webhook handler)
 $status = $malipopay->payments->verify($reference);
 
-if ($status['status'] === 'SUCCESS') {
+if (in_array($status['status'], ['SUCCESSFUL', 'PAID'], true)) {
     // Mark order as paid, send receipt, etc.
 }
 ```

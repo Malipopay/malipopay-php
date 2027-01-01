@@ -87,7 +87,7 @@ $client->payments->get('PAY-REF-001');
 
 // List / search payments
 $client->payments->list(['page' => 1, 'limit' => 20]);
-$client->payments->search(['status' => 'completed']);
+$client->payments->search(['status' => 'SUCCESSFUL']);
 
 // Approve and confirm approval
 $client->payments->approve(['reference' => 'PAY-REF-001', 'otp' => '123456']);

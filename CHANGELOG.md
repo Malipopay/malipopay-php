@@ -15,6 +15,7 @@
 
 ### Guides
 
+- **The payment statuses are the real ones.** A paid payment is `SUCCESSFUL` or `PAID`. The guides said `SUCCESS`, which no payment ever has, so a check for it never saw a paid payment. Look for it in your code.
 - The advice to send a payment again after an error, and the example that collected in a loop, are gone. They are replaced by how to look a payment up first.
 
 ## 1.1.0

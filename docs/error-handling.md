@@ -297,7 +297,7 @@ try {
 } catch (ConnectionException | ApiException $e) {
     // No clear answer. Look before sending again.
     $found = $malipopay->payments->search(['customerReference' => $reference]);
-    // A payment is there: follow its status. Do not collect again.
+    // A payment is there ($found['docs'] is not empty): follow its status. Do not collect again.
     // Nothing is there: wait a minute, look once more, then send it again.
 }
 ```
