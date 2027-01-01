@@ -15,7 +15,8 @@ $malipopay = new Malipopay('your-api-key');
 
 try {
     $customer = $malipopay->customers->create([
-        'name'        => 'Juma Hamisi',
+        'firstname'        => 'Juma',
+        'lastname'        => 'Hamisi',
         'phoneNumber' => '255712345678',
         'email'       => 'juma.hamisi@example.com',
         'address'     => 'Mikocheni, Dar es Salaam',
@@ -50,7 +51,7 @@ Every customer gets a unique Malipopay ID when created:
 
 ```php
 $customer = $malipopay->customers->get('64a1b2c3d4e5f6a7b8c9d0e1');
-echo $customer['name'] . " - " . $customer['phoneNumber'] . "\n";
+echo $customer['firstname'] . " - " . $customer['phoneNumber'] . "\n";
 ```
 
 ### By Customer Number
@@ -77,8 +78,8 @@ This is particularly handy when a customer calls in and you need to pull up thei
 // List all customers (paginated)
 $customers = $malipopay->customers->list();
 
-foreach ($customers['items'] as $customer) {
-    echo $customer['customerNo'] . " - " . $customer['name'] . "\n";
+foreach ($customers['docs'] as $customer) {
+    echo $customer['customerNo'] . " - " . $customer['firstname'] . "\n";
 }
 
 // With pagination
@@ -97,8 +98,8 @@ $results = $malipopay->customers->search([
     'query' => 'Juma',
 ]);
 
-foreach ($results as $customer) {
-    echo $customer['name'] . " (" . $customer['phoneNumber'] . ")\n";
+foreach ($results['docs'] as $customer) {
+    echo $customer['firstname'] . " (" . $customer['phoneNumber'] . ")\n";
 }
 ```
 
@@ -138,7 +139,7 @@ $phone = '255712345678';
 // 1. Check if the customer already exists
 try {
     $existing = $malipopay->customers->getByPhone($phone);
-    echo "Welcome back, " . $existing['name'] . "!\n";
+    echo "Welcome back, " . $existing['firstname'] . "!\n";
     $customerId = $existing['_id'];
 } catch (NotFoundException $e) {
     // 2. New customer -- verify their phone first
@@ -151,7 +152,8 @@ try {
 
     // 3. Create the customer record
     $customer = $malipopay->customers->create([
-        'name'        => 'Juma Hamisi',
+        'firstname'        => 'Juma',
+        'lastname'        => 'Hamisi',
         'phoneNumber' => $phone,
         'email'       => 'juma@example.com',
     ]);
@@ -163,7 +165,7 @@ try {
 // 4. Now collect a payment from this customer
 $payment = $malipopay->payments->collect([
     'amount'   => 10000,
-    'phone'    => $phone,
+    'phoneNumber' => $phone,
     'provider' => 'Vodacom',
 ]);
 ```

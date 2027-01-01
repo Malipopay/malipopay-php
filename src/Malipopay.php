@@ -21,8 +21,6 @@ class Malipopay
         'uat' => 'https://core-uat.malipopay.co.tz',
     ];
 
-    private const DEFAULT_TIMEOUT = 30;
-
     public readonly Payments $payments;
     public readonly Customers $customers;
     public readonly Invoices $invoices;
@@ -43,7 +41,9 @@ class Malipopay
      *     timeout?: int,
      *     retries?: int,
      *     webhook_secret?: string,
-     * } $options `retries` is how often a read is repeated (default 2). It is for
+     * } $options `timeout` is how long to wait for an answer, in seconds, for every
+     *            call (default 30 for a read, 65 for everything sent once).
+     *            `retries` is how often a read is repeated (default 2). It is for
      *            reads only: a payment, and every other call that creates, sends or
      *            changes something, is sent once whatever you set.
      */
@@ -57,7 +57,7 @@ class Malipopay
 
         $environment = $options['environment'] ?? 'production';
         $baseUrl = $options['base_url'] ?? (self::BASE_URLS[$environment] ?? self::BASE_URLS['production']);
-        $timeout = $options['timeout'] ?? self::DEFAULT_TIMEOUT;
+        $timeout = $options['timeout'] ?? null;
         $retries = $options['retries'] ?? null;
 
         $this->http = new HttpClient($baseUrl, $apiKey, $timeout, $retries);

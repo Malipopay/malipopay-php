@@ -37,7 +37,7 @@ $payment = $client->payments->collect([
 $client = new Malipopay('your_api_key', [
     'environment' => 'uat',          // 'production' (default) or 'uat'
     'base_url' => 'https://...',     // Override base URL
-    'timeout' => 90,                 // Request timeout in seconds (default: 30)
+    'timeout' => 90,                 // Seconds, for every call (default: 30 for a read, 65 for a payment)
     'webhook_secret' => 'whsec_...', // Webhook verification secret
 ]);
 ```
@@ -108,7 +108,8 @@ $client->payments->createLink([
 
 ```php
 $client->customers->create([
-    'name' => 'John Doe',
+    'firstname' => 'John',
+    'lastname' => 'Doe',
     'phoneNumber' => '255712345678',
     'email' => 'john@example.com',
 ]);
@@ -117,7 +118,7 @@ $client->customers->list();
 $client->customers->get('customer_id');
 $client->customers->getByNumber('CUST-001');
 $client->customers->getByPhone('255712345678');
-$client->customers->search(['name' => 'John']);
+$client->customers->search(['query' => 'John']);
 $client->customers->verify('255712345678');
 ```
 
@@ -170,16 +171,15 @@ $client->products->update([...]);
 ```php
 $client->transactions->list();
 $client->transactions->get('txn_id');
-$client->transactions->search(['type' => 'credit', 'from' => '2026-01-01']);
-$client->transactions->paginate(['page' => 1, 'limit' => 50]);
-$client->transactions->tariffs();
+$client->transactions->search(['query' => 'ML00001']);
+$client->transactions->paginate(['page' => 1, 'limit' => 50, 'dateFrom' => '2026-01-01', 'dateTo' => '2026-01-31']);
+$client->transactions->tariffs(['amount' => 50000, 'provider' => 'Vodacom', 'category' => 'C2B', 'network' => 'on']);
 ```
 
 ### Account
 
 ```php
 $client->account->transactions();
-$client->account->searchTransactions(['from' => '2026-01-01']);
 $client->account->getTransaction('txn_id');
 $client->account->reconciliation();
 $client->account->financialPosition();
@@ -188,23 +188,28 @@ $client->account->generalLedger();
 $client->account->trialBalance();
 ```
 
+The account calls take no filters: they return the whole report. `account->searchTransactions` and `account->searchReconciliation` do not work yet: use `transactions->search` and `account->reconciliation`.
+
 ### SMS
 
 ```php
 $client->sms->send([
-    'to' => '255712345678',
+    'sender' => 'MYSHOP',
+    'phoneNumber' => '255712345678',
     'message' => 'Your payment of TZS 50,000 was received.',
 ]);
 
 $client->sms->sendBulk([
-    'recipients' => ['255712345678', '255713456789'],
+    'sender' => 'MYSHOP',
+    'phoneNumber' => ['255712345678', '255713456789'],
     'message' => 'Bulk message',
 ]);
 
 $client->sms->schedule([
-    'to' => '255712345678',
+    'sender' => 'MYSHOP',
+    'phoneNumber' => ['255712345678'],
     'message' => 'Scheduled message',
-    'sendAt' => '2026-04-15T09:00:00Z',
+    'date' => '2026-04-15T09:00:00Z',
 ]);
 
 $client->sms->list();
@@ -233,44 +238,43 @@ $signature = $_SERVER['HTTP_X_MALIPOPAY_SIGNATURE'] ?? '';
 try {
     $event = $client->webhooks->constructEvent($payload, $signature);
 
-    switch ($event['type']) {
-        case 'payment.completed':
-            // Handle completed payment
+    switch ($event['event']) {
+        case 'payment.confirmed':
+            error_log("Paid: {$event['reference']}, {$event['amount']}, {$event['status']}");
             break;
         case 'payment.failed':
-            // Handle failed payment
+            error_log("Not paid: {$event['reference']}. {$event['message']}");
             break;
-        case 'collection.completed':
-            // Handle completed collection
+        case 'payout.confirmed':
+            error_log("Payout arrived: {$event['reference']}");
             break;
-        case 'disbursement.completed':
-            // Handle completed disbursement
-            break;
-        case 'invoice.paid':
-            // Handle paid invoice
-            break;
+        default:
+            error_log("Nothing to do for {$event['event']}");
     }
 
     http_response_code(200);
 } catch (\Malipopay\Exceptions\MalipopayException $e) {
-    http_response_code(400);
+    http_response_code(401);
 }
 ```
 
 ### Webhook Event Types
 
-| Event | Description |
-|---|---|
-| `payment.initiated` | Payment has been initiated |
-| `payment.completed` | Payment completed successfully |
-| `payment.failed` | Payment failed |
-| `payment.reversed` | Payment was reversed |
-| `collection.completed` | Collection completed |
-| `collection.failed` | Collection failed |
-| `disbursement.completed` | Disbursement completed |
-| `disbursement.failed` | Disbursement failed |
-| `invoice.paid` | Invoice was fully paid |
-| `invoice.overdue` | Invoice is overdue |
+| Event | When |
+| --- | --- |
+| `payment.confirmed` | Money arrived. `status` is `SUCCESSFUL` or `PAID`, or `PARTIAL` when only part of the amount has arrived |
+| `payment.failed` | A collection failed, was rejected, was cancelled or expired |
+| `payment.refunded` | A collection was refunded or reversed |
+| `payout.approved` | A payout was approved. The money has not arrived yet |
+| `payout.confirmed` | A payout arrived |
+| `payout.failed` | A payout failed |
+| `deposit.received` | You added money to your own wallet at a bank. It belongs to no order |
+| `invoice.created`, `invoice.updated`, `invoice.paid`, `invoice.cancelled` | An invoice changed. The details are in `invoice` |
+| `sms.delivered`, `sms.failed` | An SMS was delivered, or was not |
+
+Nothing is sent while a payment is still waiting or being processed.
+
+The fields, and how to handle a message that arrives twice, are in the [webhook guide](docs/webhooks.md).
 
 ## Error Handling
 

@@ -22,7 +22,7 @@ Pass an associative array as the second argument to customize behavior:
 $malipopay = new Malipopay('your-api-key', [
     'environment'    => 'uat',
     'base_url'       => null,
-    'timeout'        => 30,
+    'timeout'        => 90,
     'webhook_secret' => 'whsec_your_webhook_secret',
 ]);
 ```
@@ -33,7 +33,7 @@ $malipopay = new Malipopay('your-api-key', [
 |--------|------|---------|-------------|
 | `environment` | `string` | `'production'` | Which Malipopay environment to connect to. Accepts `'production'` or `'uat'`. |
 | `base_url` | `string\|null` | `null` | Override the base URL entirely. When set, this takes precedence over `environment`. |
-| `timeout` | `int` | `30` | HTTP request timeout in seconds. |
+| `timeout` | `int\|null` | 30 for reads, 65 for the rest | How long to wait for an answer, in seconds. See [Timeout](#timeout-configuration). |
 | `retries` | `int` | `2` | How often a read is repeated. Payments are always sent once. See [Automatic Retries](#automatic-retries). |
 | `webhook_secret` | `string\|null` | `null` | Your webhook signing secret, used by `WebhookVerifier`. |
 
@@ -106,21 +106,18 @@ When `base_url` is set, the `environment` option is ignored. The SDK sends all r
 
 ## Timeout Configuration
 
-The default timeout is 30 seconds. Mobile money transactions can take time because they involve USSD prompts on the customer's phone, so avoid setting this too low:
+How long to wait for an answer, in seconds. After that, the SDK throws a `ConnectionException`. Leave it out, and the SDK waits:
+
+- **30 seconds for a read**, such as `list`, `get`, `search` and `verify`.
+- **65 seconds for everything that is sent once**: a payment, a payout, a link, an invoice, an SMS. Our server itself gives up after 60 seconds and says so with a `504`. At 65 you still get that answer.
+
+A value you set applies to every call. Do not go under 65 on the client you use for payments:
 
 ```php
-// Some collections take longer than 30 seconds
-$malipopay = new Malipopay('your-api-key', [
-    'timeout' => 90,  // 90 seconds
-]);
+$malipopay = new Malipopay('your-api-key', ['timeout' => 90]);
 ```
 
-If a request exceeds the timeout, the SDK throws a `ConnectionException`. A timeout does not cancel the payment: see [Error Handling](error-handling.md#when-a-payment-call-gets-no-clear-answer).
-
-**Recommended values:**
-- Normal API calls (list, search, verify): 15-30 seconds.
-- Payments: 60-90 seconds.
-- If you're behind a corporate proxy or firewall, increase to 60 seconds.
+**A timeout or a `504` on a payment means "not known".** It does not cancel the payment, and the customer may still get the prompt and pay. Read the payment by its reference, and never send it again: see [Error Handling](error-handling.md#when-a-payment-call-gets-no-clear-answer).
 
 ## Automatic Retries
 
@@ -139,34 +136,6 @@ $client = new Malipopay('your-api-key', ['retries' => 4]);
 ```
 
 Before version 1.2.0 the default of 2 applied to payments too. On an older version, set `'retries' => 0` on the client you use for payments.
-
-## PHP cURL Configuration
-
-Under the hood, the SDK uses PHP's cURL extension. If you need to customize cURL behavior -- for example, to use a proxy or disable SSL verification during local development -- you can pass cURL options:
-
-```php
-$malipopay = new Malipopay('your-api-key', [
-    'curl_options' => [
-        CURLOPT_PROXY     => 'http://proxy.yourcompany.com:8080',
-        CURLOPT_PROXYAUTH => CURLAUTH_BASIC,
-    ],
-]);
-```
-
-### Disabling SSL Verification (Development Only)
-
-During local development with self-signed certificates, you may need to disable SSL verification. Never do this in production:
-
-```php
-// DEVELOPMENT ONLY -- do not use in production
-$malipopay = new Malipopay('your-uat-api-key', [
-    'environment'  => 'uat',
-    'curl_options' => [
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => 0,
-    ],
-]);
-```
 
 ## Full Configuration Example
 

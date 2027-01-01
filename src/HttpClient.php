@@ -16,17 +16,25 @@ use Malipopay\Exceptions\ValidationException;
 class HttpClient
 {
     private const READ_RETRIES = 2;
+    private const READ_TIMEOUT = 30;
+    /**
+     * The server gives up after 60 seconds and says so with a 504. Waiting a
+     * little longer gets that answer, instead of both sides giving up at once.
+     */
+    private const SEND_TIMEOUT = 65;
 
     private string $baseUrl;
     private string $apiKey;
-    private int $timeout;
+    private ?int $timeout;
     private int $retries;
 
     /**
+     * @param int|null $timeout In seconds, for every call (null: 30 for a read, 65
+     *                          for the rest).
      * @param int|null $retries For reads only (null: 2). Everything else is
      *                          sent once.
      */
-    public function __construct(string $baseUrl, string $apiKey, int $timeout = 30, ?int $retries = null)
+    public function __construct(string $baseUrl, string $apiKey, ?int $timeout = null, ?int $retries = null)
     {
         $this->baseUrl = rtrim($baseUrl, '/');
         $this->apiKey = $apiKey;
@@ -111,7 +119,7 @@ class HttpClient
         curl_setopt_array($ch, [
             CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => $this->timeout,
+            CURLOPT_TIMEOUT => $this->timeoutFor($method, $url),
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_CUSTOMREQUEST => $method,
@@ -191,6 +199,11 @@ class HttpClient
     private function retriesFor(string $method, string $url): int
     {
         return $this->isRead($method, $url) ? $this->retries : 0;
+    }
+
+    private function timeoutFor(string $method, string $url): int
+    {
+        return $this->timeout ?? ($this->isRead($method, $url) ? self::READ_TIMEOUT : self::SEND_TIMEOUT);
     }
 
     /**

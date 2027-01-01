@@ -48,7 +48,7 @@ $malipopay = new Malipopay('your-api-key');
 
 $payment = $malipopay->payments->collect([
     'amount'   => 5000,
-    'phone'    => '255712345678',
+    'phoneNumber' => '255712345678',
     'provider' => 'Vodacom',      // M-Pesa
 ]);
 

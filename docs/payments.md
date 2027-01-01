@@ -29,7 +29,7 @@ $malipopay = new Malipopay('your-api-key');
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 15000,
-        'phone'    => '255754123456',
+        'phoneNumber' => '255754123456',
         'provider' => 'Vodacom',
     ]);
 
@@ -47,7 +47,7 @@ You can attach additional data to the payment for your own record-keeping:
 ```php
 $result = $malipopay->payments->collect([
     'amount'      => 50000,
-    'phone'       => '255678901234',
+    'phoneNumber' => '255678901234',
     'provider'    => 'Airtel',
     'description' => 'Monthly subscription - Premium Plan',
     'reference'   => 'SUB-2024-00123',
@@ -65,7 +65,7 @@ $result = $malipopay->payments->collect([
 ```php
 $malipopay->payments->collect([
     'amount'   => 25000,
-    'phone'    => '255712345678',
+    'phoneNumber' => '255712345678',
     'provider' => 'Vodacom',
 ]);
 ```
@@ -75,7 +75,7 @@ $malipopay->payments->collect([
 ```php
 $malipopay->payments->collect([
     'amount'   => 10000,
-    'phone'    => '255784567890',
+    'phoneNumber' => '255784567890',
     'provider' => 'Airtel',
 ]);
 ```
@@ -85,7 +85,7 @@ $malipopay->payments->collect([
 ```php
 $malipopay->payments->collect([
     'amount'   => 7500,
-    'phone'    => '255654321098',
+    'phoneNumber' => '255654321098',
     'provider' => 'Tigo',
 ]);
 ```
@@ -95,7 +95,7 @@ $malipopay->payments->collect([
 ```php
 $malipopay->payments->collect([
     'amount'   => 3000,
-    'phone'    => '255624567890',
+    'phoneNumber' => '255624567890',
     'provider' => 'Halotel',
 ]);
 ```
@@ -105,7 +105,7 @@ $malipopay->payments->collect([
 ```php
 $malipopay->payments->collect([
     'amount'   => 20000,
-    'phone'    => '255412345678',
+    'phoneNumber' => '255412345678',
     'provider' => 'TTCL',
 ]);
 ```
@@ -118,7 +118,7 @@ Disbursement sends money from your Malipopay account to a mobile money wallet or
 try {
     $result = $malipopay->payments->disburse([
         'amount'   => 100000,
-        'phone'    => '255712345678',
+        'phoneNumber' => '255712345678',
         'provider' => 'Vodacom',
         'description' => 'Salary payment - March 2024',
     ]);
@@ -251,23 +251,24 @@ $payments = $malipopay->payments->list([
     'page'     => 1,
     'limit'    => 25,
     'status'   => 'SUCCESSFUL',
-    'provider' => 'Vodacom',
+    'dateFrom' => '2024-01-01',
+    'dateTo'   => '2024-01-31',
 ]);
 ```
 
 ### Search Payments
 
-Search is useful when you need to find payments by partial reference, customer phone number, or date range:
+Search is useful when you need to find payments by reference, customer phone number, or date range:
 
 ```php
 $results = $malipopay->payments->search([
-    'query' => '255712345678',
+    'phone' => '255712345678',
 ]);
 
 // Or search by date range
 $results = $malipopay->payments->search([
-    'startDate' => '2024-01-01',
-    'endDate'   => '2024-01-31',
+    'dateFrom' => '2024-01-01',
+    'dateTo'   => '2024-01-31',
 ]);
 ```
 
@@ -306,9 +307,8 @@ Generate detailed payment reports for a date range:
 
 ```php
 $report = $malipopay->payments->report([
-    'startDate' => '2024-01-01',
-    'endDate'   => '2024-03-31',
-    'format'    => 'json',
+    'from' => '2024-01-01',
+    'to'   => '2024-03-31',
 ]);
 ```
 
@@ -327,7 +327,7 @@ $malipopay = new Malipopay('your-api-key');
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 30000,
-        'phone'    => '255712345678',
+        'phoneNumber' => '255712345678',
         'provider' => 'Vodacom',
         'description' => 'Order #1234',
     ]);

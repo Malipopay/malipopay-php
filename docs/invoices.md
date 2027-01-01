@@ -83,7 +83,7 @@ $invoices = $malipopay->invoices->list([
     'limit' => 20,
 ]);
 
-foreach ($invoices['items'] as $inv) {
+foreach ($invoices['docs'] as $inv) {
     echo $inv['invoiceNo'] . " - " . $inv['customerName'] . " - TZS " . $inv['total'] . "\n";
 }
 ```
@@ -208,7 +208,7 @@ $malipopay->invoices->approveDraft([
 try {
     $payment = $malipopay->payments->collect([
         'amount'   => $invoice['total'],
-        'phone'    => '255754987654',
+        'phoneNumber' => '255754987654',
         'provider' => 'Vodacom',
     ]);
 

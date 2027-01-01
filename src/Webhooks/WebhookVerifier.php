@@ -43,7 +43,10 @@ class WebhookVerifier
     /**
      * Verify the signature and parse the webhook event payload.
      *
-     * @return array{type: string, data: array<string, mixed>, timestamp: string, reference?: string}
+     * The name is in `event`, and every field is at the top level. An event this
+     * version does not know is returned too.
+     *
+     * @return array<string, mixed>&array{event: string, type: string, reference: string, amount: int|float, status: string}
      * @throws MalipopayException If verification fails or payload is invalid JSON.
      */
     public function constructEvent(string $payload, string $signature, ?string $secret = null): array

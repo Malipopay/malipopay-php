@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Malipopay\Resources;
 
+use Malipopay\Filters;
 use Malipopay\HttpClient;
 
 class Products
@@ -34,7 +35,7 @@ class Products
      */
     public function list(?array $params = null): mixed
     {
-        return $this->http->get('/api/v1/product', $params);
+        return $this->http->get('/api/v1/product', Filters::paged($params));
     }
 
     /**

@@ -1,6 +1,6 @@
 # Webhooks
 
-Webhooks let Malipopay push real-time notifications to your server when events happen -- a payment completes, a disbursement fails, an invoice is paid. Instead of polling the API, you set up an endpoint and Malipopay sends an HTTP POST request with the event data as soon as it occurs.
+Webhooks let Malipopay push real-time notifications to your server when events happen -- a payment is confirmed, a payout fails, an invoice is paid. Instead of polling the API, you set up an endpoint and Malipopay sends an HTTP POST request with the event data as soon as it occurs.
 
 ## Setting Up a Webhook Endpoint
 
@@ -27,7 +27,7 @@ $signature = $_SERVER['HTTP_X_MALIPOPAY_SIGNATURE'] ?? '';
 
 // 2. Verify the signature
 $secret = 'whsec_your_webhook_secret';
-$expectedSignature = hash_hmac('sha256', $payload, $secret);
+$expectedSignature = 'sha256=' . hash_hmac('sha256', $payload, $secret);
 
 if (!hash_equals($expectedSignature, $signature)) {
     http_response_code(401);
@@ -48,59 +48,64 @@ if (function_exists('fastcgi_finish_request')) {
 $event = json_decode($payload, true);
 
 switch ($event['event']) {
-    case 'payment.completed':
-        $reference = $event['data']['reference'];
-        $amount = $event['data']['amount'];
-        // Mark order as paid, send receipt, etc.
-        error_log("Payment completed: {$reference} - TZS {$amount}");
+    case 'payment.confirmed':
+        // status is PARTIAL when only part of the amount has arrived.
+        // Your own reference is in $event['customerReference'].
+        error_log("Paid: {$event['reference']}, TZS {$event['amount']}, {$event['status']}");
         break;
 
     case 'payment.failed':
-        $reference = $event['data']['reference'];
-        $reason = $event['data']['reason'] ?? 'Unknown';
-        // Notify the customer, retry, or cancel the order
-        error_log("Payment failed: {$reference} - {$reason}");
+        error_log("Not paid: {$event['reference']}. {$event['message']}");
         break;
 
-    case 'disbursement.completed':
-        // Confirm the payout was sent
-        error_log("Disbursement completed: " . $event['data']['reference']);
+    case 'payment.refunded':
+        error_log("Refunded: {$event['reference']}, TZS {$event['amount']}");
+        break;
+
+    case 'payout.confirmed':
+        error_log("Payout arrived: {$event['reference']}");
+        break;
+
+    case 'payout.failed':
+        // Look at the payout before anyone sends it again.
+        error_log("Payout failed: {$event['reference']}. {$event['message']}");
         break;
 
     default:
-        error_log("Unhandled event: " . $event['event']);
+        error_log("Nothing to do for {$event['event']}");
 }
 ```
 
 ## Using the SDK's WebhookVerifier
 
-The SDK provides a `WebhookVerifier` class that handles signature verification for you:
+The client checks the signature and reads the message for you:
 
 ```php
 <?php
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-use Malipopay\WebhookVerifier;
-use Malipopay\Exceptions\WebhookVerificationException;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Malipopay;
+
+$malipopay = new Malipopay('your-api-key', ['webhook_secret' => 'whsec_your_webhook_secret']);
 
 $payload = file_get_contents('php://input');
 $signature = $_SERVER['HTTP_X_MALIPOPAY_SIGNATURE'] ?? '';
 
-$verifier = new WebhookVerifier('whsec_your_webhook_secret');
-
 try {
-    $event = $verifier->verify($payload, $signature);
-
-    // $event is the parsed payload -- signature is valid
-    echo "Event type: " . $event['event'] . "\n";
-
-} catch (WebhookVerificationException $e) {
+    $event = $malipopay->webhooks->constructEvent($payload, $signature);
+} catch (MalipopayException $e) {
     http_response_code(401);
     echo json_encode(['error' => 'Verification failed']);
     exit;
 }
+
+// The signature is right, and $event is the message.
+echo "{$event['event']} for {$event['reference']}\n";
 ```
+
+Without the client, use `new \Malipopay\Webhooks\WebhookVerifier($secret)`. It has the same `constructEvent`.
 
 ## Laravel Example
 
@@ -133,8 +138,8 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use Malipopay\WebhookVerifier;
-use Malipopay\Exceptions\WebhookVerificationException;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Webhooks\WebhookVerifier;
 
 class MalipopayWebhookController extends Controller
 {
@@ -143,22 +148,23 @@ class MalipopayWebhookController extends Controller
         $verifier = new WebhookVerifier(config('services.malipopay.webhook_secret'));
 
         try {
-            $event = $verifier->verify(
+            $event = $verifier->constructEvent(
                 $request->getContent(),
                 $request->header('X-Malipopay-Signature', '')
             );
-        } catch (WebhookVerificationException $e) {
+        } catch (MalipopayException $e) {
             return response()->json(['error' => 'Invalid signature'], 401);
         }
 
         // Dispatch to a queued job so we respond fast
         match ($event['event']) {
-            'payment.completed'      => dispatch(new \App\Jobs\HandlePaymentCompleted($event['data'])),
-            'payment.failed'         => dispatch(new \App\Jobs\HandlePaymentFailed($event['data'])),
-            'disbursement.completed' => dispatch(new \App\Jobs\HandleDisbursementCompleted($event['data'])),
-            'disbursement.failed'    => dispatch(new \App\Jobs\HandleDisbursementFailed($event['data'])),
-            'invoice.paid'           => dispatch(new \App\Jobs\HandleInvoicePaid($event['data'])),
-            default                  => logger()->info("Unhandled Malipopay event: {$event['event']}"),
+            'payment.confirmed' => dispatch(new \App\Jobs\HandlePaymentConfirmed($event)),
+            'payment.failed'    => dispatch(new \App\Jobs\HandlePaymentFailed($event)),
+            'payment.refunded'  => dispatch(new \App\Jobs\HandlePaymentRefunded($event)),
+            'payout.confirmed'  => dispatch(new \App\Jobs\HandlePayoutConfirmed($event)),
+            'payout.failed'     => dispatch(new \App\Jobs\HandlePayoutFailed($event)),
+            'invoice.paid'      => dispatch(new \App\Jobs\HandleInvoicePaid($event)),
+            default             => logger()->info("Nothing to do for the Malipopay event: {$event['event']}"),
         };
 
         return response()->json(['received' => true]);
@@ -177,23 +183,31 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 
-class HandlePaymentCompleted implements ShouldQueue
+class HandlePaymentConfirmed implements ShouldQueue
 {
     use Dispatchable, Queueable;
 
-    public function __construct(public array $data) {}
+    public function __construct(public array $event) {}
 
     public function handle(): void
     {
-        $order = \App\Models\Order::where('payment_reference', $this->data['reference'])->first();
+        // PARTIAL: part of the amount has arrived, the rest is still to come.
+        if ($this->event['status'] === 'PARTIAL') {
+            return;
+        }
 
-        if (!$order) {
+        // The reference you sent with the payment comes back as customerReference.
+        $order = \App\Models\Order::where('reference', $this->event['customerReference'])->first();
+
+        // The same message can arrive twice.
+        if (!$order || $order->status === 'paid') {
             return;
         }
 
         $order->update([
-            'status'  => 'paid',
-            'paid_at' => now(),
+            'status'                => 'paid',
+            'paid_at'               => now(),
+            'malipopay_reference'   => $this->event['reference'],
         ]);
 
         // Send receipt SMS, update inventory, etc.
@@ -210,8 +224,8 @@ class HandlePaymentCompleted implements ShouldQueue
 
 namespace App\Controller;
 
-use Malipopay\WebhookVerifier;
-use Malipopay\Exceptions\WebhookVerificationException;
+use Malipopay\Exceptions\MalipopayException;
+use Malipopay\Webhooks\WebhookVerifier;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -226,19 +240,19 @@ class MalipopayWebhookController extends AbstractController
         $verifier = new WebhookVerifier($this->getParameter('malipopay_webhook_secret'));
 
         try {
-            $event = $verifier->verify(
+            $event = $verifier->constructEvent(
                 $request->getContent(),
                 $request->headers->get('X-Malipopay-Signature', '')
             );
-        } catch (WebhookVerificationException $e) {
+        } catch (MalipopayException $e) {
             return new JsonResponse(['error' => 'Invalid signature'], 401);
         }
 
         // Dispatch to Symfony Messenger for async processing
         match ($event['event']) {
-            'payment.completed'   => $bus->dispatch(new \App\Message\PaymentCompleted($event['data'])),
-            'payment.failed'      => $bus->dispatch(new \App\Message\PaymentFailed($event['data'])),
-            default               => null,
+            'payment.confirmed' => $bus->dispatch(new \App\Message\PaymentConfirmed($event)),
+            'payment.failed'    => $bus->dispatch(new \App\Message\PaymentFailed($event)),
+            default             => null,
         };
 
         return new JsonResponse(['received' => true]);
@@ -248,45 +262,81 @@ class MalipopayWebhookController extends AbstractController
 
 ## Event Types
 
-Malipopay sends the following webhook events:
+The name is in `event`:
 
-| Event | Description |
-|-------|-------------|
-| `payment.completed` | A mobile money collection was confirmed by the customer and processed successfully. |
-| `payment.failed` | A collection failed -- the customer cancelled, had insufficient balance, or the request timed out. |
-| `payment.pending` | A collection was initiated and is waiting for the customer to confirm on their phone. |
-| `disbursement.completed` | A disbursement (payout) was delivered to the recipient's mobile money or bank account. |
-| `disbursement.failed` | A disbursement could not be delivered. |
-| `invoice.paid` | An invoice was fully paid. |
-| `invoice.partially_paid` | A partial payment was recorded against an invoice. |
-| `invoice.overdue` | An invoice has passed its due date without being fully paid. |
+| Event | When |
+| --- | --- |
+| `payment.confirmed` | Money arrived. `status` is `SUCCESSFUL` or `PAID`, or `PARTIAL` when only part of the amount has arrived |
+| `payment.failed` | A collection failed, was rejected, was cancelled or expired |
+| `payment.refunded` | A collection was refunded or reversed |
+| `payout.approved` | A payout was approved. The money has not arrived yet |
+| `payout.confirmed` | A payout arrived |
+| `payout.failed` | A payout failed |
+| `deposit.received` | You added money to your own wallet at a bank. It belongs to no order |
+| `invoice.created`, `invoice.updated`, `invoice.paid`, `invoice.cancelled` | An invoice changed. The details are in `invoice` |
+| `sms.delivered`, `sms.failed` | An SMS was delivered, or was not |
 
-### Event Payload Structure
+Nothing is sent while a payment is still waiting or being processed.
 
-Every webhook POST body follows this structure:
+### What a message looks like
+
+All fields are at the top level. There is no `data` field.
 
 ```json
 {
-    "event": "payment.completed",
-    "timestamp": "2024-03-15T10:30:00Z",
-    "data": {
-        "reference": "PAY-2024-00456",
-        "amount": 25000,
-        "phone": "255712345678",
-        "provider": "Vodacom",
-        "status": "SUCCESS",
-        "metadata": {
-            "order_id": "ORD-1234"
-        }
+  "timestamp": "20270101091530",
+  "reference": "ML00001",
+  "customerReference": "ORDER-1001",
+  "amount": 45000,
+  "merchantAccountId": "DUKA LA ASHA",
+  "status": "SUCCESSFUL",
+  "type": "CHARGE",
+  "customer": {
+    "firstname": "Asha",
+    "lastname": "Juma",
+    "phoneNumber": "255700000001",
+    "mno": "Vodacom"
+  },
+  "transactionId": "MP270101000001",
+  "payloadSignature": "de2e4295896f7563046781e041bf8b7ecfd8bbc6808f4366d832f43100e77317",
+  "event": "payment.confirmed",
+  "service": "Collection",
+  "message": "The payment was received.",
+  "code": 91000,
+  "channel": "MOBILE",
+  "collections": [
+    {
+      "channel": "MOBILE",
+      "amount": 45000,
+      "provider": "Vodacom"
     }
+  ]
 }
 ```
+
+| Field | What it is |
+| --- | --- |
+| `event` | What happened. Use this to decide what to do |
+| `reference` | Malipopay's reference for the payment |
+| `customerReference` | Your own reference, when you sent one |
+| `status` | The payment's status |
+| `amount` | What was paid, sent or refunded. `0` when nothing was paid |
+| `type` | The kind of payment, such as `CHARGE` (money in) or `PAYOUT` (money out). It is not the event |
+| `message` | One sentence you can show to a person |
+| `code` | The outcome as a number, the same for every network. `91051` means that the customer cancelled |
+| `channel`, `collections` | Money in only: how it was paid |
+
+Before you hand over goods, compare `amount` with what the order costs. A `PARTIAL` payment also sends `payment.confirmed`.
+
+### If you used version 1.1.0 or older
+
+The old guide told you to take the details from `$event['data']`, and our example read the name from `$event['type']`, and to look for names such as `payment.completed`. Malipopay never sent those, so that code never saw a payment. Read the name from `$event['event']`, and take `reference`, `amount` and `status` from the event itself.
 
 ## Best Practices
 
 ### Respond 200 First, Process Later
 
-Malipopay waits up to 10 seconds for a response. If your endpoint takes too long, the delivery is marked as failed and retried. Always return `200` immediately, then process the event asynchronously:
+Malipopay waits 30 seconds for a `2xx` answer. Without one, it sends the same message again, up to 5 times in all: after 1 minute, 5 minutes, 15 minutes and 1 hour. Always return `200` immediately, then process the event asynchronously:
 
 ```php
 // Bad -- processing before responding
@@ -305,32 +355,27 @@ sendReceiptEmail($event);
 
 In Laravel, dispatch a queued job. In Symfony, use Messenger. In raw PHP, use `fastcgi_finish_request()` or write to a queue (Redis, database, etc.).
 
-### Implement Idempotency
+### Handle the Same Message Twice
 
-Malipopay may deliver the same event more than once -- for example, if your server returned a 200 but the network dropped the response before Malipopay received it. Your handler must be safe to run multiple times for the same event:
+The same message can arrive more than once. Look at what you already stored before you act. Use `reference`, `event` and `amount` together: one payment can be paid in parts, or confirmed and refunded later, and every message carries the same reference.
 
 ```php
-// Use the payment reference as an idempotency key
-$reference = $event['data']['reference'];
+$key = implode('|', [$event['reference'], $event['event'], $event['amount']]);
 
-// Check if you've already processed this event
-$existing = $db->query(
-    "SELECT id FROM processed_webhooks WHERE reference = ?",
-    [$reference]
-);
+// A unique index on message_key makes the second insert do nothing.
+$added = $db->prepare('INSERT IGNORE INTO processed_webhooks (message_key, processed_at) VALUES (?, NOW())');
+$added->execute([$key]);
 
-if ($existing) {
-    // Already handled -- skip
-    return;
+if ($added->rowCount() === 0) {
+    return; // Already handled
 }
 
-// Process and record
-processPayment($event['data']);
-$db->query(
-    "INSERT INTO processed_webhooks (reference, event, processed_at) VALUES (?, ?, NOW())",
-    [$reference, $event['event']]
-);
+processPayment($event);
 ```
+
+### Handle Events You Do Not Know
+
+New events may be added. The SDK hands them to you with their name in `event`, also when this version does not know them. Keep a `default` branch.
 
 ### Always Verify Signatures
 
@@ -338,7 +383,7 @@ Never skip signature verification, even in development. If you skip it during de
 
 ```php
 $verifier = new WebhookVerifier($webhookSecret);
-$event = $verifier->verify($payload, $signature); // Throws on failure
+$event = $verifier->constructEvent($payload, $signature); // Throws on failure
 ```
 
 ### Log Everything
@@ -350,7 +395,7 @@ error_log("Webhook received: " . $payload);
 
 try {
     processEvent($event);
-    error_log("Webhook processed: " . $event['event'] . " - " . $event['data']['reference']);
+    error_log("Webhook processed: " . $event['event'] . " - " . $event['reference']);
 } catch (\Exception $e) {
     error_log("Webhook processing failed: " . $e->getMessage());
     // Still return 200 -- you don't want Malipopay to retry if YOUR code has a bug

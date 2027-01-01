@@ -30,7 +30,7 @@ $malipopay = new Malipopay('your-api-key');
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 15000,
-        'phone'    => '255712345678',
+        'phoneNumber' => '255712345678',
         'provider' => 'Vodacom',
     ]);
 } catch (MalipopayException $e) {
@@ -53,7 +53,7 @@ use Malipopay\Exceptions\AuthenticationException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 10000,
-        'phone'    => '255754123456',
+        'phoneNumber' => '255754123456',
         'provider' => 'Airtel',
     ]);
 } catch (AuthenticationException $e) {
@@ -81,7 +81,7 @@ use Malipopay\Exceptions\PermissionException;
 try {
     $result = $malipopay->payments->disburse([
         'amount'   => 500000,
-        'phone'    => '255712345678',
+        'phoneNumber' => '255712345678',
         'provider' => 'Vodacom',
     ]);
 } catch (PermissionException $e) {
@@ -123,7 +123,7 @@ use Malipopay\Exceptions\ValidationException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => -500,              // Negative amount
-        'phone'    => '07123',           // Too short
+        'phoneNumber' => '07123',           // Too short
         'provider' => 'InvalidNetwork',  // Not a valid provider
     ]);
 } catch (ValidationException $e) {
@@ -155,7 +155,7 @@ use Malipopay\Exceptions\RateLimitException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 5000,
-        'phone'    => '255712345678',
+        'phoneNumber' => '255712345678',
         'provider' => 'Vodacom',
     ]);
 } catch (RateLimitException $e) {
@@ -180,7 +180,7 @@ use Malipopay\Exceptions\ApiException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 20000,
-        'phone'    => '255678901234',
+        'phoneNumber' => '255678901234',
         'provider' => 'Tigo',
     ]);
 } catch (ApiException $e) {
@@ -199,7 +199,7 @@ use Malipopay\Exceptions\ConnectionException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 8000,
-        'phone'    => '255624567890',
+        'phoneNumber' => '255624567890',
         'provider' => 'Halotel',
     ]);
 } catch (ConnectionException $e) {
@@ -233,7 +233,7 @@ $malipopay = new Malipopay('your-api-key');
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 30000,
-        'phone'    => '255712345678',
+        'phoneNumber' => '255712345678',
         'provider' => 'Vodacom',
     ]);
 
@@ -278,7 +278,7 @@ try {
 
 ## When a Payment Call Gets No Clear Answer
 
-A `ConnectionException` (timeout or lost connection) or an `ApiException` (5xx) does not mean the payment failed. Malipopay may have created it and sent the prompt. Sending it again can make a second payment, so look first:
+A `ConnectionException` (timeout or lost connection) or an `ApiException` (5xx, such as a `504`) means "not known". It does not mean that the payment failed: Malipopay may have created it and sent the prompt. Read the payment by its reference, and never send it again:
 
 ```php
 use Malipopay\Exceptions\ApiException;
@@ -291,14 +291,14 @@ try {
     $malipopay->payments->collect([
         'reference' => $reference,
         'amount'    => 25000,
-        'phone'     => '255712345678',
+        'phoneNumber' => '255712345678',
         'provider'  => 'Vodacom',
     ]);
 } catch (ConnectionException | ApiException $e) {
-    // No clear answer. Look before sending again.
+    // No clear answer. Look it up.
     $found = $malipopay->payments->search(['customerReference' => $reference]);
     // A payment is there ($found['docs'] is not empty): follow its status. Do not collect again.
-    // Nothing is there: wait a minute, look once more, then send it again.
+    // Nothing is there yet: look again in a few minutes. Do not send it again.
 }
 ```
 
@@ -306,6 +306,8 @@ Two things make this work:
 
 - **Send your own `reference` with every payment**, unique for each order, and save it before the call. Malipopay stores it as `customerReference`. It is a label for finding the payment; it does not stop a second one.
 - **Check the status before you act.** A payment that is still pending can be paid at any moment.
+
+If nothing has appeared after 10 minutes, let a person check the payments in your dashboard before anyone starts a new one.
 
 For a payout, look at its status before you approve or send it again.
 
