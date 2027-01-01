@@ -240,7 +240,14 @@ try {
 
     switch ($event['event']) {
         case 'payment.confirmed':
-            error_log("Paid: {$event['reference']}, {$event['amount']}, {$event['status']}");
+            // Also comes for a part payment. orderTotal is yours: what the order costs in your own records.
+            $total = orderTotal($event['customerReference'] ?? null);
+            $paid = in_array($event['status'], ['SUCCESSFUL', 'PAID'], true);
+            if ($paid && $total !== null && $event['amount'] >= $total) {
+                error_log("Paid in full: {$event['reference']}, {$event['amount']}");
+            } else {
+                error_log("Not paid in full: {$event['reference']}, {$event['amount']}, {$event['status']}");
+            }
             break;
         case 'payment.failed':
             error_log("Not paid: {$event['reference']}. {$event['message']}");

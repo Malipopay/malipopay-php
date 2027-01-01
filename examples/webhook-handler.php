@@ -19,6 +19,18 @@ $client = new Malipopay('your_api_key_here', [
     'webhook_secret' => 'whsec_your_webhook_secret',
 ]);
 
+/**
+ * True when the whole order is paid. The list stands in for your own records:
+ * what each order costs.
+ */
+function paidInFull(array $event): bool
+{
+    $total = ['ORDER-1001' => 45000][$event['customerReference'] ?? ''] ?? null;
+    $paid = in_array($event['status'], ['SUCCESSFUL', 'PAID'], true);
+
+    return $paid && $total !== null && $event['amount'] >= $total;
+}
+
 // Read the raw request body
 $payload = file_get_contents('php://input');
 $signature = $_SERVER['HTTP_X_MALIPOPAY_SIGNATURE'] ?? '';
@@ -30,9 +42,10 @@ try {
     // The name is in `event`
     switch ($event['event']) {
         case 'payment.confirmed':
-            // status is PARTIAL when only part of the amount has arrived.
-            // Your own reference is in $event['customerReference'].
-            echo "Paid: {$event['reference']}, TZS {$event['amount']}, {$event['status']}\n";
+            // Also comes when only part of the amount has arrived.
+            echo paidInFull($event)
+                ? "Paid in full: {$event['reference']}, TZS {$event['amount']}\n"
+                : "Not paid in full: {$event['reference']}, TZS {$event['amount']}, {$event['status']}\n";
             break;
 
         case 'payment.failed':

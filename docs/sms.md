@@ -104,7 +104,7 @@ try {
     $reference = $payment['reference'];
 
     // 2. The customer has not paid yet. Send the receipt from your webhook handler,
-    //    when `payment.confirmed` arrives:
+    //    when the whole order is paid (see paidInFull in the webhook guide):
     //
     //    $malipopay->sms->send([
     //        'sender'      => 'MYSHOP',

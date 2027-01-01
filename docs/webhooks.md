@@ -49,9 +49,12 @@ $event = json_decode($payload, true);
 
 switch ($event['event']) {
     case 'payment.confirmed':
-        // status is PARTIAL when only part of the amount has arrived.
-        // Your own reference is in $event['customerReference'].
-        error_log("Paid: {$event['reference']}, TZS {$event['amount']}, {$event['status']}");
+        // Also comes for a part payment. paidInFull is further down in this guide.
+        if (paidInFull($event)) {
+            error_log("Paid in full: {$event['reference']}, TZS {$event['amount']}");
+        } else {
+            error_log("Not paid in full: {$event['reference']}, TZS {$event['amount']}, {$event['status']}");
+        }
         break;
 
     case 'payment.failed':
@@ -106,6 +109,19 @@ echo "{$event['event']} for {$event['reference']}\n";
 ```
 
 Without the client, use `new \Malipopay\Webhooks\WebhookVerifier($secret)`. It has the same `constructEvent`.
+
+**Use the body exactly as it arrived.** The signature is over those bytes. A body that was read into an object and written out again can differ in a space or in the order of the fields, and is then refused.
+
+### When you change the webhook secret
+
+If the old and the new secret work side by side for a time, every message carries two signatures:
+
+| Header | Made with |
+| --- | --- |
+| `X-Malipopay-Signature` | the old secret |
+| `X-Malipopay-Signature-New` | the new secret |
+
+After that time there is only `X-Malipopay-Signature`, made with the new secret. The SDK checks the one header you hand it. To change over without losing a message, check `X-Malipopay-Signature` with the secret you have now. If it does not fit and the second header is there, check that one with the same secret. Refuse the message when neither fits.
 
 ## Laravel Example
 
@@ -191,16 +207,17 @@ class HandlePaymentConfirmed implements ShouldQueue
 
     public function handle(): void
     {
-        // PARTIAL: part of the amount has arrived, the rest is still to come.
-        if ($this->event['status'] === 'PARTIAL') {
-            return;
-        }
-
         // The reference you sent with the payment comes back as customerReference.
         $order = \App\Models\Order::where('reference', $this->event['customerReference'])->first();
 
         // The same message can arrive twice.
         if (!$order || $order->status === 'paid') {
+            return;
+        }
+
+        // This event also comes when only part of the amount has arrived.
+        $paid = in_array($this->event['status'], ['SUCCESSFUL', 'PAID'], true);
+        if (!$paid || $this->event['amount'] < $order->total) {
             return;
         }
 
@@ -248,7 +265,8 @@ class MalipopayWebhookController extends AbstractController
             return new JsonResponse(['error' => 'Invalid signature'], 401);
         }
 
-        // Dispatch to Symfony Messenger for async processing
+        // Dispatch to Symfony Messenger for async processing. The handler checks the status and
+        // the amount before it marks an order as paid, as the Laravel job above does.
         match ($event['event']) {
             'payment.confirmed' => $bus->dispatch(new \App\Message\PaymentConfirmed($event)),
             'payment.failed'    => $bus->dispatch(new \App\Message\PaymentFailed($event)),
@@ -320,13 +338,28 @@ All fields are at the top level. There is no `data` field.
 | `reference` | Malipopay's reference for the payment |
 | `customerReference` | Your own reference, when you sent one |
 | `status` | The payment's status |
-| `amount` | What was paid, sent or refunded. `0` when nothing was paid |
+| `amount` | What has been paid so far, or what was sent or refunded. `0` when nothing was paid |
 | `type` | The kind of payment, such as `CHARGE` (money in) or `PAYOUT` (money out). It is not the event |
 | `message` | One sentence you can show to a person |
 | `code` | The outcome as a number, the same for every network. `91051` means that the customer cancelled |
 | `channel`, `collections` | Money in only: how it was paid |
 
-Before you hand over goods, compare `amount` with what the order costs. A `PARTIAL` payment also sends `payment.confirmed`.
+### Is the order paid in full?
+
+`payment.confirmed` also comes when only part of the amount has arrived. So check two things before you hand over anything: `status` is `SUCCESSFUL` or `PAID`, and `amount` is at least what the order costs.
+
+```php
+/** True when the whole order is paid. */
+function paidInFull(array $event): bool
+{
+    $total = orderTotal($event['customerReference'] ?? null); // from your own records
+    $paid = in_array($event['status'], ['SUCCESSFUL', 'PAID'], true);
+
+    return $paid && $total !== null && $event['amount'] >= $total;
+}
+```
+
+`orderTotal` is your own function: what the order costs in your own records. Do not take the price from the message. `amount` is everything that has come in through Malipopay so far, not only the last part. If you also took cash for the order, it is not in `amount`: look at that order yourself.
 
 ### If you used version 1.1.0 or older
 

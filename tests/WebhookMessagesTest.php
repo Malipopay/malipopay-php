@@ -108,10 +108,119 @@ class WebhookMessagesTest extends TestCase
         $this->assertCount(6, self::examples());
     }
 
+    /** The check the guide prints once and its examples use. */
+    private static function check(): string
+    {
+        foreach (self::blocks('docs/webhooks.md') as $code) {
+            if (str_contains($code, "\nfunction paidInFull(")) {
+                return $code;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function acting(): array
+    {
+        return array_filter(self::examples(), fn (array $example) => str_contains($example[0], "case 'payment.confirmed'"));
+    }
+
+    /**
+     * A payment of the order of 45,000, and whether it pays the whole order.
+     *
+     * @return array<string, array{array<string, mixed>, bool}>
+     */
+    public static function payments(): array
+    {
+        return [
+            'the whole amount' => [[], true],
+            'the whole amount, PAID' => [['status' => 'PAID'], true],
+            'more than the order costs' => [['amount' => 50000], true],
+            'a part' => [['status' => 'PARTIAL', 'amount' => 20000], false],
+            'PARTIAL with the whole amount' => [['status' => 'PARTIAL'], false],
+            'one shilling short' => [['amount' => 44999], false],
+            'no order' => [['customerReference' => null], false],
+            'an unknown order' => [['customerReference' => 'ORDER-9999'], false],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    private static function payment(array $fields): string
+    {
+        return (string) json_encode($fields + json_decode(self::messages()['payment.confirmed'][0], true));
+    }
+
+    public function testTheExamplesThatActOnAPaymentWereFound(): void
+    {
+        $this->assertCount(3, self::acting());
+        $this->assertNotSame('', self::check());
+    }
+
+    /**
+     * @dataProvider acting
+     */
+    public function testOnlyAWholePaymentCountsAsPaid(string $code): void
+    {
+        $this->serve($code, function (callable $send): void {
+            foreach (self::payments() as $name => [$fields, $whole]) {
+                $body = self::payment($fields);
+                [$status, $said] = $send($body, WebhookVerifier::sign($body, self::SECRET));
+                $this->assertSame(200, $status, $name);
+                $this->assertStringContainsString(($whole ? 'Paid in full' : 'Not paid in full') . ': ML00001', $said, $name);
+                $this->assertStringNotContainsString($whole ? 'Not paid in full' : 'Paid in full', $said, $name);
+            }
+        });
+    }
+
+    /**
+     * @dataProvider payments
+     *
+     * @param array<string, mixed> $fields
+     */
+    public function testTheJobInTheGuideMarksOnlyAWholePayment(array $fields, bool $whole): void
+    {
+        require_once __DIR__ . '/fixtures/job.php';
+        if (!class_exists('App\Jobs\HandlePaymentConfirmed', false)) {
+            foreach (self::blocks('docs/webhooks.md') as $code) {
+                str_contains($code, 'class HandlePaymentConfirmed') && eval(substr($code, strlen('<?php')));
+            }
+        }
+        $job = 'App\Jobs\HandlePaymentConfirmed';
+        \App\Models\Order::$updates = [];
+        (new $job(json_decode(self::payment($fields), true)))->handle();
+        $this->assertSame($whole ? ['paid'] : [], array_column(\App\Models\Order::$updates, 'status'));
+    }
+
     /**
      * @dataProvider examples
      */
     public function testTheGuidesExampleRunsOnARealMessage(string $code): void
+    {
+        $this->serve($code, function (callable $send): void {
+            foreach (self::messages() as $name => [$body]) {
+                [$status, $said] = $send($body, WebhookVerifier::sign($body, self::SECRET));
+                $this->assertSame(200, $status, $name . ': ' . $said);
+                $changed = str_replace('"amount":', '"amount":1', $body);
+                [$status, $said] = $send($changed, WebhookVerifier::sign($body, self::SECRET));
+                $this->assertSame(401, $status, $name . ': ' . $said);
+            }
+            $paid = self::messages()['payment.confirmed'][0];
+            [, $said] = $send($paid, WebhookVerifier::sign($paid, self::SECRET));
+            $this->assertStringContainsString('ML00001', $said);
+            $this->assertStringNotContainsString('Warning', $said);
+        });
+    }
+
+    /**
+     * Runs an example in a web server. $test gets a function that sends it one
+     * message and gives back the status, and what the example answered and logged.
+     */
+    private function serve(string $code, callable $test): void
     {
         $folder = sys_get_temp_dir() . '/malipopay-' . bin2hex(random_bytes(4));
         mkdir($folder);
@@ -122,10 +231,14 @@ class WebhookMessagesTest extends TestCase
                 . self::SECRET . "']);\n" . $code;
         }
         file_put_contents($folder . '/example.php', $code);
+        // The merchant's own records, and the guide's check where the example uses it.
+        file_put_contents($folder . '/shop.php', "<?php\nfunction orderTotal(?string \$reference): ?int\n{\n"
+            . "    return ['ORDER-1001' => 45000][\$reference ?? ''] ?? null;\n}\n"
+            . (str_contains($code, 'function paidInFull(') ? '' : self::check()));
         $framework = str_contains($code, 'namespace App\\');
         file_put_contents($folder . '/index.php', $framework
             ? str_replace("require __DIR__ . '/example.php'", "require {$autoload};\n    require __DIR__ . '/example.php'", (string) file_get_contents(__DIR__ . '/fixtures/framework.php'))
-            : "<?php require __DIR__ . '/example.php';");
+            : "<?php require __DIR__ . '/shop.php'; require __DIR__ . '/example.php';");
 
         $free = stream_socket_server('tcp://127.0.0.1:0');
         $address = (string) stream_socket_get_name($free, false);
@@ -140,7 +253,8 @@ class WebhookMessagesTest extends TestCase
             for ($i = 0; $i < 100 && !@stream_socket_client('tcp://' . $address); $i++) {
                 usleep(50_000);
             }
-            $send = function (string $body, string $signature) use ($address): array {
+            $send = function (string $body, string $signature) use ($address, $folder): array {
+                $before = (int) filesize($folder . '/log');
                 $handle = curl_init("http://{$address}/");
                 curl_setopt_array($handle, [
                     CURLOPT_POSTFIELDS => $body,
@@ -148,22 +262,12 @@ class WebhookMessagesTest extends TestCase
                     CURLOPT_HTTPHEADER => ['Content-Type: application/json', "X-Malipopay-Signature: {$signature}"],
                 ]);
                 $said = (string) curl_exec($handle);
+                clearstatcache();
+                $log = (string) file_get_contents($folder . '/log', false, null, $before);
 
-                return [curl_getinfo($handle, CURLINFO_HTTP_CODE), $said];
+                return [curl_getinfo($handle, CURLINFO_HTTP_CODE), $said . $log];
             };
-
-            foreach (self::messages() as $name => [$body]) {
-                [$status, $said] = $send($body, WebhookVerifier::sign($body, self::SECRET));
-                $this->assertSame(200, $status, $name . ': ' . $said . file_get_contents($folder . '/log'));
-                $changed = str_replace('"amount":', '"amount":1', $body);
-                [$status, $said] = $send($changed, WebhookVerifier::sign($body, self::SECRET));
-                $this->assertSame(401, $status, $name . ': ' . $said);
-            }
-            $paid = self::messages()['payment.confirmed'][0];
-            [, $said] = $send($paid, WebhookVerifier::sign($paid, self::SECRET));
-            $log = (string) file_get_contents($folder . '/log');
-            $this->assertStringContainsString('ML00001', $said . $log);
-            $this->assertStringNotContainsString('Warning', $said . $log);
+            $test($send);
         } finally {
             proc_terminate($server);
             proc_close($server);
