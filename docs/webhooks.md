@@ -395,16 +395,21 @@ The same message can arrive more than once. Look at what you already stored befo
 ```php
 $key = implode('|', [$event['reference'], $event['event'], $event['amount']]);
 
-// A unique index on message_key makes the second insert do nothing.
+// A unique index on message_key makes the second insert do nothing. When the
+// work fails, the transaction takes the key away, and the message comes again.
+$db->beginTransaction();
 $added = $db->prepare('INSERT IGNORE INTO processed_webhooks (message_key, processed_at) VALUES (?, NOW())');
 $added->execute([$key]);
 
-if ($added->rowCount() === 0) {
-    return; // Already handled
+if ($added->rowCount() > 0) { // 0: already handled
+    processPayment($event);
 }
-
-processPayment($event);
+$db->commit();
 ```
+
+**Two copies can arrive at the same moment.** Then both find nothing stored. Take a lock on the `reference` while you handle a message, or write a unique key of `reference`, `event` and `amount` in the same database transaction as the change to the order.
+
+**An old message can arrive late.** When a message comes again, it keeps the `timestamp` it was first made with, and that can be more than an hour ago. Store the `timestamp` of the last message you handled for each `reference`, and do not change the order for an older one. Otherwise a late `payment.confirmed` makes a refunded payment look paid.
 
 ### Handle Events You Do Not Know
 
