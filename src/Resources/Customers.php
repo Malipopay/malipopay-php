@@ -18,6 +18,7 @@ class Customers
 
     /**
      * Create a customer.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -29,6 +30,7 @@ class Customers
 
     /**
      * List customers.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed>|null $params
      * @return mixed
@@ -70,6 +72,7 @@ class Customers
 
     /**
      * Search customers.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed

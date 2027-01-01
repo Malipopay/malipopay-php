@@ -6,7 +6,7 @@
  * This example shows how to verify and process incoming
  * webhook notifications from Malipopay.
  *
- * Deploy this as an endpoint at your callbackUrl, e.g.:
+ * Deploy this as an endpoint at the webhook address you set in the dashboard, e.g.:
  *   https://yourapp.com/webhooks/malipopay
  */
 

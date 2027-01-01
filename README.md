@@ -24,10 +24,8 @@ $client = new Malipopay('your_api_key');
 // Collect mobile money
 $payment = $client->payments->collect([
     'amount' => 50000,
-    'currency' => 'TZS',
     'phoneNumber' => '255712345678',
     'reference' => 'ORDER-001',
-    'callbackUrl' => 'https://yourapp.com/webhooks/malipopay',
 ]);
 ```
 
@@ -56,131 +54,82 @@ Reads (lists, searches, status checks) are repeated twice by themselves after a 
 ### Payments
 
 ```php
-// Initiate a payment
-$client->payments->initiate([...]);
-
-// Collect (mobile money pull)
-$client->payments->collect([
-    'amount' => 50000,
-    'currency' => 'TZS',
+// Collect from a phone
+$payment = $client->payments->collect([
+    'description' => 'Order #1234',
+    'amount' => 10000,
     'phoneNumber' => '255712345678',
-    'reference' => 'ORDER-001',
-    'callbackUrl' => 'https://yourapp.com/callback',
+    'reference' => 'ORDER-1234',  // your own, so you can find the payment again
 ]);
 
-// Disburse funds
-$client->payments->disburse([
-    'amount' => 25000,
-    'currency' => 'TZS',
-    'phoneNumber' => '255712345678',
-    'reference' => 'DISB-001',
-]);
+// What is the payment's status?
+$status = $client->payments->verify('ML00001');
 
-// Pay now (instant)
-$client->payments->payNow([...]);
+// Find it by your own reference
+$found = $client->payments->search(['customerReference' => 'ORDER-1234']);
 
-// Verify a payment
-$client->payments->verify('PAY-REF-001');
-
-// Get payment by reference
-$client->payments->get('PAY-REF-001');
-
-// List / search payments
-$client->payments->list(['page' => 1, 'limit' => 20]);
-$client->payments->search(['status' => 'SUCCESSFUL']);
-
-// Approve and confirm approval
-$client->payments->approve(['reference' => 'PAY-REF-001', 'otp' => '123456']);
-$client->payments->confirmApproval([...]);
-
-// Send the prompt again for a payment that has failed (check its status first)
-$client->payments->retry('PAY-REF-001');
-
-// Create payment link
-$client->payments->createLink([
-    'amount' => 100000,
-    'currency' => 'TZS',
-    'description' => 'Product purchase',
-]);
+// A page where the customer pays
+$link = $client->payments->createLink(['amount' => 25000, 'phoneNumber' => '255712345678']);
 ```
+
+Amounts are whole shillings. Every field is in the [payments guide](docs/payments.md).
 
 ### Customers
 
 ```php
-$client->customers->create([
-    'firstname' => 'John',
-    'lastname' => 'Doe',
-    'phoneNumber' => '255712345678',
-    'email' => 'john@example.com',
-]);
+// The name the network has for a number
+$customer = $client->customers->verify('255712345678');
 
-$client->customers->list();
-$client->customers->get('customer_id');
-$client->customers->getByNumber('CUST-001');
-$client->customers->getByPhone('255712345678');
-$client->customers->search(['query' => 'John']);
-$client->customers->verify('255712345678');
+// A customer you have
+$known = $client->customers->getByPhone('255712345678');
 ```
+
+A customer is saved by itself when you collect from a number or make an invoice for one.
 
 ### Invoices
 
 ```php
-// Get next invoice number
-$nextNo = $client->invoices->nextInvoiceNo();
-
-// Create an invoice
-$client->invoices->create([
-    'invoiceNo' => $nextNo,
-    'customerName' => 'Acme Corp',
-    'dueDate' => '2026-05-01',
-    'currency' => 'TZS',
-    'items' => [
-        ['description' => 'Service', 'quantity' => 1, 'unitPrice' => 500000],
+$invoice = $client->invoices->create([
+    'type' => 'INVOICE',
+    'customer' => [
+        'firstname' => 'John',
+        'lastname' => 'Doe',
+        'phoneNumber' => '255712345678',
     ],
+    'items' => [
+        ['name' => 'Web development', 'description' => 'Web development', 'quantity' => 1, 'unit_price' => 500000, 'tax_code' => 1],
+    ],
+    'due_date' => '2027-05-01',
 ]);
 
-$client->invoices->list();
-$client->invoices->get('invoice_id');
-$client->invoices->getByNumber('INV-001');
-$client->invoices->update('invoice_id', ['dueDate' => '2026-06-01']);
+// Cash, or a transfer that did not come through Malipopay
 $client->invoices->recordPayment([
-    'invoiceId' => 'invoice_id',
+    'invoice_no' => 'INV-0042',
     'amount' => 500000,
-    'paymentMethod' => 'mobile_money',
+    'channel' => 'CASH',
 ]);
-$client->invoices->approveDraft(['invoiceId' => 'invoice_id']);
 ```
 
-### Products
+Every field is in the [invoice guide](docs/invoices.md).
+
+### Products and tariffs
 
 ```php
-$client->products->create([
-    'name' => 'Premium Plan',
-    'price' => 100000,
-    'currency' => 'TZS',
+$products = $client->products->list();
+$product = $client->products->get('64a1b2c3d4e5f6a7b8c9d0e1');
+
+// What a payment of this size costs
+$tariffs = $client->transactions->tariffs([
+    'amount' => 50000,
+    'provider' => 'Vodacom',
+    'category' => 'C2B',
+    'network' => 'on',
 ]);
-
-$client->products->list();
-$client->products->get('product_id');
-$client->products->getByNumber('PROD-001');
-$client->products->update([...]);
-```
-
-### Transactions
-
-```php
-$client->transactions->list();
-$client->transactions->get('txn_id');
-$client->transactions->search(['query' => 'ML00001']);
-$client->transactions->paginate(['page' => 1, 'limit' => 50, 'dateFrom' => '2026-01-01', 'dateTo' => '2026-01-31']);
-$client->transactions->tariffs(['amount' => 50000, 'provider' => 'Vodacom', 'category' => 'C2B', 'network' => 'on']);
 ```
 
 ### Account
 
 ```php
-$client->account->transactions();
-$client->account->getTransaction('txn_id');
 $client->account->reconciliation();
 $client->account->financialPosition();
 $client->account->incomeStatement();
@@ -188,7 +137,35 @@ $client->account->generalLedger();
 $client->account->trialBalance();
 ```
 
-The account calls take no filters: they return the whole report. `account->searchTransactions` and `account->searchReconciliation` do not work yet: use `transactions->search` and `account->reconciliation`.
+These calls take no filters: they return the whole report. `account->searchReconciliation` does not work yet: use `account->reconciliation`.
+
+### Calls that need a dashboard sign-in
+
+These calls are in the SDK, but the server answers an API key with an error. They need a dashboard sign-in and are not open to API keys yet. Use the [dashboard](https://pay.malipopay.co.tz) for now.
+
+| Call | What it does |
+| --- | --- |
+| `payments->disburse` | Send money out |
+| `payments->approve` | Approve a payout |
+| `payments->confirmApproval` | Confirm an approval with its code |
+| `payments->dashboard` | Totals for the dashboard |
+| `payments->report` | The payment report |
+| `customers->create` | Add a customer |
+| `customers->list` | List your customers |
+| `customers->search` | Search your customers |
+| `invoices->update` | Change an invoice |
+| `invoices->approveDraft` | Turn a draft into an invoice |
+| `invoices->nextInvoiceNo` | The next invoice number |
+| `invoices->dashboard` | Invoice totals |
+| `products->create` | Add a product |
+| `products->update` | Change a product |
+| `transactions->list` | List transactions |
+| `transactions->get` | One transaction |
+| `transactions->search` | Search transactions |
+| `transactions->paginate` | Transactions of a period |
+| `account->transactions` | Account transactions |
+| `account->searchTransactions` | Search account transactions |
+| `account->getTransaction` | One account transaction |
 
 ### SMS
 

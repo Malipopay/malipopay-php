@@ -49,7 +49,6 @@ $malipopay = new Malipopay('your-api-key');
 $payment = $malipopay->payments->collect([
     'amount'   => 5000,
     'phoneNumber' => '255712345678',
-    'provider' => 'Vodacom',      // M-Pesa
 ]);
 
 echo "Payment reference: " . $payment['reference'];
@@ -90,9 +89,9 @@ $malipopay = new Malipopay('your-api-key', [
 
 ## What's Next?
 
-- [Payments](payments.md) -- Collect mobile money, disburse funds, verify transactions.
-- [Customers](customers.md) -- Create and manage customer records.
-- [Invoices](invoices.md) -- Generate invoices with line items and tax.
+- [Payments](payments.md) -- Collect from a phone, share payment links, check a payment.
+- [Customers](customers.md) -- Check a number, and look a customer up.
+- [Invoices](invoices.md) -- Bill a customer, and record what they pay.
 - [SMS](sms.md) -- Send transactional and bulk SMS messages.
 - [Webhooks](webhooks.md) -- Receive real-time payment notifications.
 - [Error Handling](error-handling.md) -- Handle failures gracefully.

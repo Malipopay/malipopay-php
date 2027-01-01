@@ -98,7 +98,6 @@ try {
     $payment = $malipopay->payments->collect([
         'amount'   => 45000,
         'phoneNumber' => '255712345678',
-        'provider' => 'Vodacom',
     ]);
 
     $reference = $payment['reference'];

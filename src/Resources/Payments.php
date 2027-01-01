@@ -40,6 +40,7 @@ class Payments
 
     /**
      * Disburse funds.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -104,6 +105,7 @@ class Payments
 
     /**
      * Approve a payment.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -115,6 +117,7 @@ class Payments
 
     /**
      * Confirm a payment approval.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -158,6 +161,7 @@ class Payments
 
     /**
      * Get payment dashboard summary.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @return mixed
      */
@@ -168,6 +172,7 @@ class Payments
 
     /**
      * Generate a payment report.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed

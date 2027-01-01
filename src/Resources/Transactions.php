@@ -18,6 +18,7 @@ class Transactions
 
     /**
      * List all transactions. The server reads no filters here: use paginate.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed>|null $params
      * @return mixed
@@ -29,6 +30,7 @@ class Transactions
 
     /**
      * Get a transaction by ID.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @return mixed
      */
@@ -39,6 +41,7 @@ class Transactions
 
     /**
      * Search by text: query, page and limit. To filter by date or type, use paginate.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -50,6 +53,7 @@ class Transactions
 
     /**
      * One page of transactions, in ['docs']. Filters: dateFrom, dateTo, type, search, accountId and more.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed>|null $params
      * @return mixed

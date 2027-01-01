@@ -21,11 +21,9 @@ try {
     // Collect TZS 50,000 from a Vodacom M-Pesa number
     $payment = $client->payments->collect([
         'amount' => 50000,
-        'currency' => 'TZS',
         'phoneNumber' => '255712345678',
         'reference' => 'INV-2026-001',
         'description' => 'Payment for Invoice INV-2026-001',
-        'callbackUrl' => 'https://yourapp.com/webhooks/malipopay',
     ]);
 
     echo "Collection initiated!\n";

@@ -18,6 +18,7 @@ class Products
 
     /**
      * Create a product.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -60,6 +61,7 @@ class Products
 
     /**
      * Update a product.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed

@@ -17,6 +17,7 @@ class Account
 
     /**
      * List account transactions.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed>|null $params
      * @return mixed
@@ -27,7 +28,8 @@ class Account
     }
 
     /**
-     * Search account transactions.
+     * Does not work yet: the server answers as if "search" were an id.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -39,6 +41,7 @@ class Account
 
     /**
      * Get a single account transaction.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @return mixed
      */
@@ -59,7 +62,7 @@ class Account
     }
 
     /**
-     * Search reconciliation entries.
+     * Does not work yet: the server answers as if "search" were a reference. Use reconciliation.
      *
      * @param array<string, mixed> $params
      * @return mixed

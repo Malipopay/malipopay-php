@@ -31,7 +31,6 @@ try {
     $result = $malipopay->payments->collect([
         'amount'   => 15000,
         'phoneNumber' => '255712345678',
-        'provider' => 'Vodacom',
     ]);
 } catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
@@ -54,7 +53,6 @@ try {
     $result = $malipopay->payments->collect([
         'amount'   => 10000,
         'phoneNumber' => '255754123456',
-        'provider' => 'Airtel',
     ]);
 } catch (AuthenticationException $e) {
     // Your API key is wrong or has been revoked
@@ -73,26 +71,19 @@ try {
 
 ### PermissionException (403)
 
-Thrown when your API key is valid but doesn't have permission to perform the requested action.
+Your API key is valid but may not do this.
 
 ```php
 use Malipopay\Exceptions\PermissionException;
 
 try {
-    $result = $malipopay->payments->disburse([
-        'amount'   => 500000,
-        'phoneNumber' => '255712345678',
-        'provider' => 'Vodacom',
-    ]);
+    $link = $malipopay->payments->createLink(['amount' => 50000, 'phoneNumber' => '255712345678']);
 } catch (PermissionException $e) {
-    // Your account doesn't have disbursement enabled
     error_log("Permission denied: " . $e->getMessage());
 }
 ```
 
-**Common causes:**
-- Disbursement is not enabled for your account (contact Malipopay support).
-- Your account is on a plan that doesn't include the requested feature.
+Some calls are not open to API keys yet. They are listed under "Calls that need a dashboard sign-in" in the [README](../README.md).
 
 ### NotFoundException (404)
 
@@ -124,7 +115,6 @@ try {
     $result = $malipopay->payments->collect([
         'amount'   => -500,              // Negative amount
         'phoneNumber' => '07123',           // Too short
-        'provider' => 'InvalidNetwork',  // Not a valid provider
     ]);
 } catch (ValidationException $e) {
     echo "Validation failed: " . $e->getMessage() . "\n";
@@ -141,9 +131,8 @@ try {
 
 **Common causes:**
 - Phone number is not in the `255xxxxxxxxx` format (12 digits, starting with 255).
-- Amount is zero, negative, or below the minimum for the provider.
+- Amount is zero, negative, or not a number.
 - Required fields are missing.
-- Provider value doesn't match one of: `Vodacom`, `Airtel`, `Tigo`, `Halotel`, `TTCL`.
 
 ### RateLimitException (429)
 
@@ -156,7 +145,6 @@ try {
     $result = $malipopay->payments->collect([
         'amount'   => 5000,
         'phoneNumber' => '255712345678',
-        'provider' => 'Vodacom',
     ]);
 } catch (RateLimitException $e) {
     // Back off and retry after the suggested wait time
@@ -181,7 +169,6 @@ try {
     $result = $malipopay->payments->collect([
         'amount'   => 20000,
         'phoneNumber' => '255678901234',
-        'provider' => 'Tigo',
     ]);
 } catch (ApiException $e) {
     // Server-side error. The payment may exist: check before sending again
@@ -200,7 +187,6 @@ try {
     $result = $malipopay->payments->collect([
         'amount'   => 8000,
         'phoneNumber' => '255624567890',
-        'provider' => 'Halotel',
     ]);
 } catch (ConnectionException $e) {
     // No answer. The payment may exist: check before sending again
@@ -234,7 +220,6 @@ try {
     $result = $malipopay->payments->collect([
         'amount'   => 30000,
         'phoneNumber' => '255712345678',
-        'provider' => 'Vodacom',
     ]);
 
     echo "Payment initiated: " . $result['reference'] . "\n";
@@ -292,7 +277,6 @@ try {
         'reference' => $reference,
         'amount'    => 25000,
         'phoneNumber' => '255712345678',
-        'provider'  => 'Vodacom',
     ]);
 } catch (ConnectionException | ApiException $e) {
     // No clear answer. Look it up.
@@ -331,7 +315,4 @@ The SDK repeats reads by itself, up to 2 times. Calls that create, send or chang
 |---------------|-------|----------|
 | `Invalid API key` | Wrong or expired key | Regenerate the key in the dashboard |
 | `Phone number must start with 255` | Phone not in international format | Use `255712345678`, not `0712345678` |
-| `Amount must be at least 1000` | Amount below the minimum | Check the minimum for the provider |
-| `Invalid provider` | Typo in the provider name | Use one of: `Vodacom`, `Airtel`, `Tigo`, `Halotel`, `TTCL` |
-| `Insufficient balance` | Your Malipopay account balance is too low for a disbursement | Top up your account in the dashboard |
 | `Request timeout` | The API didn't respond in time | For a payment, check its status by reference first. Then increase the `timeout` option |
