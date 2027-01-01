@@ -43,9 +43,9 @@ class Malipopay
      *     timeout?: int,
      *     retries?: int,
      *     webhook_secret?: string,
-     * } $options Leave `retries` out: reads are repeated twice, and a payment or
-     *            any other change is sent once. If you set it, it applies to every
-     *            call, so a payment whose first answer was lost can be made again.
+     * } $options `retries` is how often a read is repeated (default 2). It is for
+     *            reads only: a payment, and every other call that creates, sends or
+     *            changes something, is sent once whatever you set.
      */
     public function __construct(string $apiKey, array $options = [])
     {

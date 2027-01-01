@@ -20,18 +20,18 @@ class HttpClient
     private string $baseUrl;
     private string $apiKey;
     private int $timeout;
-    private ?int $retries;
+    private int $retries;
 
     /**
-     * @param int|null $retries What the merchant asked for. Null: reads repeat,
-     *                          everything else is sent once.
+     * @param int|null $retries For reads only (null: 2). Everything else is
+     *                          sent once.
      */
     public function __construct(string $baseUrl, string $apiKey, int $timeout = 30, ?int $retries = null)
     {
         $this->baseUrl = rtrim($baseUrl, '/');
         $this->apiKey = $apiKey;
         $this->timeout = $timeout;
-        $this->retries = $retries;
+        $this->retries = $retries ?? self::READ_RETRIES;
     }
 
     /**
@@ -181,7 +181,7 @@ class HttpClient
     }
 
     /**
-     * Retries the merchant set apply to every call. Otherwise only reads repeat.
+     * Only reads are repeated, whatever the merchant set.
      *
      * A 429 follows the same rule. Nothing is created when the rate limit
      * answers, but it asks for a 60 second wait, so repeating after a second or
@@ -190,7 +190,7 @@ class HttpClient
      */
     private function retriesFor(string $method, string $url): int
     {
-        return $this->retries ?? ($this->isRead($method, $url) ? self::READ_RETRIES : 0);
+        return $this->isRead($method, $url) ? $this->retries : 0;
     }
 
     /**

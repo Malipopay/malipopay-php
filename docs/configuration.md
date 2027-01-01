@@ -34,7 +34,7 @@ $malipopay = new Malipopay('your-api-key', [
 | `environment` | `string` | `'production'` | Which Malipopay environment to connect to. Accepts `'production'` or `'uat'`. |
 | `base_url` | `string\|null` | `null` | Override the base URL entirely. When set, this takes precedence over `environment`. |
 | `timeout` | `int` | `30` | HTTP request timeout in seconds. |
-| `retries` | `int` | not set | Automatic repeats. Leave out: payments are sent once. See [Automatic Retries](#automatic-retries). |
+| `retries` | `int` | `2` | How often a read is repeated. Payments are always sent once. See [Automatic Retries](#automatic-retries). |
 | `webhook_secret` | `string\|null` | `null` | Your webhook signing secret, used by `WebhookVerifier`. |
 
 ## Environment Selection
@@ -124,22 +124,18 @@ If a request exceeds the timeout, the SDK throws a `ConnectionException`. A time
 
 ## Automatic Retries
 
-Leave `retries` out unless you have a reason to set it.
+How often a read is repeated by itself. The default is 2, and `0` repeats nothing. Reads are `list`, `get`, `search` and `verify`.
 
-| `retries` | Reads (`list`, `get`, `search`, `verify`) | Payments, payouts, links, `payments->retry`, invoices, SMS and every other change |
-|-----------|-------------------------------------------|----------------------------------------------------------------------------------|
-| left out | repeated up to 2 times | sent once |
-| `0` | sent once | sent once |
-| `n` | repeated up to `n` times | repeated up to `n` times |
+**This never applies to payments.** A payment, a payout, a link, `payments->retry`, an invoice, an SMS and every other call that creates, sends or changes something is sent once, whatever you set.
 
 A repeat happens after a 429, a 5xx or a timeout, and waits 1 second, 2 seconds, 4 seconds and so on. Other errors (401, 403, 404, 422) are never repeated.
 
-**Do not set `retries` on a client that takes or sends money.** When an answer is lost, the payment may already exist. Each repeat can make another payment and put another prompt on your customer's phone. Your `reference` does not prevent this. What to do instead is in [Error Handling](error-handling.md#when-a-payment-call-gets-no-clear-answer).
+Do not repeat payment calls in your own code either. When an answer is lost, the payment may already exist. Each repeat can make another payment and put another prompt on your customer's phone. Your `reference` does not prevent this. What to do instead is in [Error Handling](error-handling.md#when-a-payment-call-gets-no-clear-answer).
 
-If you want more repeats for reads, use a second client for them:
+To repeat reads more often:
 
 ```php
-$reader = new Malipopay('your-api-key', ['retries' => 4]);
+$client = new Malipopay('your-api-key', ['retries' => 4]);
 ```
 
 Before version 1.2.0 the default of 2 applied to payments too. On an older version, set `'retries' => 0` on the client you use for payments.

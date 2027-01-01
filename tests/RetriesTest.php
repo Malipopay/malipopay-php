@@ -104,12 +104,30 @@ class RetriesTest extends TestCase
     /**
      * @dataProvider answers
      */
-    public function testEverythingThatIsNotAReadIsSentOnceByDefault(string $answer): void
+    public function testEverythingThatIsNotAReadIsSentOnce(string $answer): void
+    {
+        $this->assertSentOnce($answer, []);
+    }
+
+    /**
+     * Our own guides once advised 2 and 3 for payments.
+     *
+     * @dataProvider answers
+     */
+    public function testTheRetriesSettingDoesNotChangeThat(string $answer): void
+    {
+        $this->assertSentOnce($answer, ['retries' => 3]);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     */
+    private function assertSentOnce(string $answer, array $options): void
     {
         $counts = [];
         foreach (self::sendsOnce() as $name => $call) {
             $this->serve($answer);
-            $this->failure($call);
+            $this->failure($call, $options);
             $counts[$name] = $this->received();
         }
         $this->assertSame(array_fill_keys(array_keys($counts), 1), $counts);
@@ -125,13 +143,9 @@ class RetriesTest extends TestCase
         $this->assertSame(3, $this->received());
     }
 
-    public function testRetriesSetByTheMerchantApplyToEveryCall(): void
+    public function testTheRetriesSettingAppliesToReads(): void
     {
         foreach ([0, 1] as $retries) {
-            $this->serve('502');
-            $this->failure(fn (Malipopay $c) => $c->payments->collect(['amount' => 1]), ['retries' => $retries]);
-            $this->assertSame(1 + $retries, $this->received());
-
             $this->serve('502');
             $this->failure(fn (Malipopay $c) => $c->payments->list(), ['retries' => $retries]);
             $this->assertSame(1 + $retries, $this->received());
