@@ -15,12 +15,18 @@ use Malipopay\Exceptions\ValidationException;
 
 class HttpClient
 {
+    private const READ_RETRIES = 2;
+
     private string $baseUrl;
     private string $apiKey;
     private int $timeout;
-    private int $retries;
+    private ?int $retries;
 
-    public function __construct(string $baseUrl, string $apiKey, int $timeout = 30, int $retries = 2)
+    /**
+     * @param int|null $retries What the merchant asked for. Null: reads repeat,
+     *                          everything else is sent once.
+     */
+    public function __construct(string $baseUrl, string $apiKey, int $timeout = 30, ?int $retries = null)
     {
         $this->baseUrl = rtrim($baseUrl, '/');
         $this->apiKey = $apiKey;
@@ -121,15 +127,13 @@ class HttpClient
         if ($response === false || $curlErrno !== 0) {
             curl_close($ch);
 
-            if ($attempt < $this->retries) {
+            if ($attempt < $this->retriesFor($method, $url)) {
                 $delay = min(1000 * (2 ** $attempt), 10000);
                 usleep($delay * 1000);
                 return $this->request($method, $url, $body, $attempt + 1);
             }
 
-            throw new ConnectionException(
-                $curlError ?: 'Connection failed'
-            );
+            throw $this->unanswered($curlError ?: 'Connection failed', $method, $url);
         }
 
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -140,7 +144,7 @@ class HttpClient
         curl_close($ch);
 
         if ($httpCode >= 400) {
-            if ($attempt < $this->retries && $this->isRetryable($httpCode)) {
+            if ($attempt < $this->retriesFor($method, $url) && $this->isRetryable($httpCode)) {
                 $delay = min(1000 * (2 ** $attempt), 10000);
                 usleep($delay * 1000);
                 return $this->request($method, $url, $body, $attempt + 1);
@@ -174,6 +178,50 @@ class HttpClient
             ),
             default => new ApiException($message, $httpCode, $parsed['code'] ?? null),
         };
+    }
+
+    /**
+     * Retries the merchant set apply to every call. Otherwise only reads repeat.
+     *
+     * A 429 follows the same rule. Nothing is created when the rate limit
+     * answers, but it asks for a 60 second wait, so repeating after a second or
+     * two only adds refused requests. On payments->retry it means a prompt is
+     * already out.
+     */
+    private function retriesFor(string $method, string $url): int
+    {
+        return $this->retries ?? ($this->isRead($method, $url) ? self::READ_RETRIES : 0);
+    }
+
+    /**
+     * Whether a request only reads, so that sending it again changes nothing.
+     * The HTTP method is not enough: GET /payment/retry/{reference} sends the
+     * payer a new prompt.
+     */
+    private function isRead(string $method, string $url): bool
+    {
+        return $method === 'GET' && !str_contains($this->pathOf($url), '/payment/retry/');
+    }
+
+    private function pathOf(string $url): string
+    {
+        return explode('?', substr($url, strlen($this->baseUrl)))[0];
+    }
+
+    /**
+     * The error for a request that got no answer and may have been carried out.
+     */
+    private function unanswered(string $message, string $method, string $url): ConnectionException
+    {
+        if ($this->isRead($method, $url)) {
+            return new ConnectionException($message);
+        }
+
+        $advice = str_contains($this->pathOf($url), '/payment')
+            ? 'The payment may exist: check its status by reference before trying again.'
+            : 'The request may have been carried out: check before trying again.';
+
+        return new ConnectionException(rtrim($message, '.') . '. ' . $advice);
     }
 
     private function isRetryable(int $status): bool

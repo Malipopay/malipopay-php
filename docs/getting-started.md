@@ -4,7 +4,7 @@
 
 Before installing the SDK, make sure your environment meets these requirements:
 
-- **PHP 8.0 or higher** -- The SDK uses modern PHP features like readonly properties and named arguments.
+- **PHP 8.1 or higher** -- The SDK uses modern PHP features like readonly properties and named arguments.
 - **Composer** -- PHP's dependency manager. Install it from [getcomposer.org](https://getcomposer.org).
 - **ext-curl** -- Required for HTTP communication with the Malipopay API.
 - **ext-json** -- Required for encoding and decoding API request/response payloads.
@@ -96,4 +96,4 @@ $malipopay = new Malipopay('your-api-key', [
 - [SMS](sms.md) -- Send transactional and bulk SMS messages.
 - [Webhooks](webhooks.md) -- Receive real-time payment notifications.
 - [Error Handling](error-handling.md) -- Handle failures gracefully.
-- [Configuration](configuration.md) -- Fine-tune timeouts, retries, and more.
+- [Configuration](configuration.md) -- Set the timeout, and what is repeated.

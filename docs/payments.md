@@ -205,7 +205,7 @@ $link = $malipopay->payments->createLinkV2([
 
 ## Retry Failed Collections
 
-If a collection failed due to a transient issue (customer had insufficient balance, network timeout), you can retry it without creating a new payment:
+If a collection has failed (the customer had insufficient balance, for example), you can send the prompt again without creating a new payment. Check its status first: a payment that is still pending can still be paid, and another prompt could make the customer pay twice. A timeout on your side does not mean the payment failed.
 
 ```php
 try {

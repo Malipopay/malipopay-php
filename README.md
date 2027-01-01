@@ -4,7 +4,7 @@ The official PHP SDK for the [Malipopay](https://malipopay.co.tz) payment platfo
 
 ## Requirements
 
-- PHP 8.0 or later
+- PHP 8.1 or later
 - cURL extension
 - JSON extension
 
@@ -37,11 +37,12 @@ $payment = $client->payments->collect([
 $client = new Malipopay('your_api_key', [
     'environment' => 'uat',          // 'production' (default) or 'uat'
     'base_url' => 'https://...',     // Override base URL
-    'timeout' => 60,                 // Request timeout in seconds (default: 30)
-    'retries' => 3,                  // Retry attempts on 429/5xx (default: 2)
+    'timeout' => 90,                 // Request timeout in seconds (default: 30)
     'webhook_secret' => 'whsec_...', // Webhook verification secret
 ]);
 ```
+
+Leave `retries` out. Reads (lists, searches, status checks) are then repeated twice by themselves after a 429, a 5xx or a timeout, and a payment is always sent once. If you set `retries`, it applies to payments too. See [Configuration](docs/configuration.md#automatic-retries).
 
 ### Environments
 
@@ -92,7 +93,7 @@ $client->payments->search(['status' => 'completed']);
 $client->payments->approve(['reference' => 'PAY-REF-001', 'otp' => '123456']);
 $client->payments->confirmApproval([...]);
 
-// Retry a failed payment
+// Send the prompt again for a payment that has failed (check its status first)
 $client->payments->retry('PAY-REF-001');
 
 // Create payment link
@@ -288,7 +289,7 @@ try {
 } catch (ValidationException $e) {
     // 422 - Check $e->getFields() for field-level errors
 } catch (RateLimitException $e) {
-    // 429 - Retry after $e->getRetryAfter() seconds
+    // 429 - Wait $e->getRetryAfter() seconds
 } catch (MalipopayException $e) {
     // Any other API error
     echo $e->getMessage();
@@ -305,8 +306,8 @@ try {
 | `NotFoundException` | 404 | Resource not found |
 | `ValidationException` | 422 | Validation failed (check `getFields()`) |
 | `RateLimitException` | 429 | Rate limit exceeded (check `getRetryAfter()`) |
-| `ApiException` | 5xx | Server error |
-| `ConnectionException` | - | Network/timeout error |
+| `ApiException` | 5xx | Server error. A payment may exist: check its status first |
+| `ConnectionException` | - | No answer. A payment may exist: check its status first |
 
 ## Testing
 

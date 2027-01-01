@@ -22,7 +22,6 @@ class Malipopay
     ];
 
     private const DEFAULT_TIMEOUT = 30;
-    private const DEFAULT_RETRIES = 2;
 
     public readonly Payments $payments;
     public readonly Customers $customers;
@@ -44,7 +43,9 @@ class Malipopay
      *     timeout?: int,
      *     retries?: int,
      *     webhook_secret?: string,
-     * } $options
+     * } $options Leave `retries` out: reads are repeated twice, and a payment or
+     *            any other change is sent once. If you set it, it applies to every
+     *            call, so a payment whose first answer was lost can be made again.
      */
     public function __construct(string $apiKey, array $options = [])
     {
@@ -57,7 +58,7 @@ class Malipopay
         $environment = $options['environment'] ?? 'production';
         $baseUrl = $options['base_url'] ?? (self::BASE_URLS[$environment] ?? self::BASE_URLS['production']);
         $timeout = $options['timeout'] ?? self::DEFAULT_TIMEOUT;
-        $retries = $options['retries'] ?? self::DEFAULT_RETRIES;
+        $retries = $options['retries'] ?? null;
 
         $this->http = new HttpClient($baseUrl, $apiKey, $timeout, $retries);
 
