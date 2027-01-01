@@ -4,7 +4,7 @@ The official PHP SDK for the [Malipopay](https://malipopay.co.tz) payment platfo
 
 ## Requirements
 
-- PHP 8.0 or later
+- PHP 8.1 or later
 - cURL extension
 - JSON extension
 
@@ -24,10 +24,8 @@ $client = new Malipopay('your_api_key');
 // Collect mobile money
 $payment = $client->payments->collect([
     'amount' => 50000,
-    'currency' => 'TZS',
     'phoneNumber' => '255712345678',
     'reference' => 'ORDER-001',
-    'callbackUrl' => 'https://yourapp.com/webhooks/malipopay',
 ]);
 ```
 
@@ -37,11 +35,12 @@ $payment = $client->payments->collect([
 $client = new Malipopay('your_api_key', [
     'environment' => 'uat',          // 'production' (default) or 'uat'
     'base_url' => 'https://...',     // Override base URL
-    'timeout' => 60,                 // Request timeout in seconds (default: 30)
-    'retries' => 3,                  // Retry attempts on 429/5xx (default: 2)
+    'timeout' => 90,                 // Seconds, for every call (default: 30 for a read, 65 for a payment)
     'webhook_secret' => 'whsec_...', // Webhook verification secret
 ]);
 ```
+
+Reads (lists, searches, status checks) are repeated twice by themselves after a 429, a 5xx or a timeout, and a payment is always sent once, whatever you set. `retries` changes the number for reads only. See [Configuration](docs/configuration.md#automatic-retries).
 
 ### Environments
 
@@ -55,131 +54,82 @@ $client = new Malipopay('your_api_key', [
 ### Payments
 
 ```php
-// Initiate a payment
-$client->payments->initiate([...]);
-
-// Collect (mobile money pull)
-$client->payments->collect([
-    'amount' => 50000,
-    'currency' => 'TZS',
+// Collect from a phone
+$payment = $client->payments->collect([
+    'description' => 'Order #1234',
+    'amount' => 10000,
     'phoneNumber' => '255712345678',
-    'reference' => 'ORDER-001',
-    'callbackUrl' => 'https://yourapp.com/callback',
+    'reference' => 'ORDER-1234',  // your own, so you can find the payment again
 ]);
 
-// Disburse funds
-$client->payments->disburse([
-    'amount' => 25000,
-    'currency' => 'TZS',
-    'phoneNumber' => '255712345678',
-    'reference' => 'DISB-001',
-]);
+// What is the payment's status?
+$status = $client->payments->verify('ML00001');
 
-// Pay now (instant)
-$client->payments->payNow([...]);
+// Find it by your own reference
+$found = $client->payments->search(['customerReference' => 'ORDER-1234']);
 
-// Verify a payment
-$client->payments->verify('PAY-REF-001');
-
-// Get payment by reference
-$client->payments->get('PAY-REF-001');
-
-// List / search payments
-$client->payments->list(['page' => 1, 'limit' => 20]);
-$client->payments->search(['status' => 'completed']);
-
-// Approve and confirm approval
-$client->payments->approve(['reference' => 'PAY-REF-001', 'otp' => '123456']);
-$client->payments->confirmApproval([...]);
-
-// Retry a failed payment
-$client->payments->retry('PAY-REF-001');
-
-// Create payment link
-$client->payments->createLink([
-    'amount' => 100000,
-    'currency' => 'TZS',
-    'description' => 'Product purchase',
-]);
+// A page where the customer pays
+$link = $client->payments->createLink(['amount' => 25000, 'phoneNumber' => '255712345678']);
 ```
+
+Amounts are whole shillings. Every field is in the [payments guide](docs/payments.md).
 
 ### Customers
 
 ```php
-$client->customers->create([
-    'name' => 'John Doe',
-    'phoneNumber' => '255712345678',
-    'email' => 'john@example.com',
-]);
+// The name the network has for a number
+$customer = $client->customers->verify('255712345678');
 
-$client->customers->list();
-$client->customers->get('customer_id');
-$client->customers->getByNumber('CUST-001');
-$client->customers->getByPhone('255712345678');
-$client->customers->search(['name' => 'John']);
-$client->customers->verify('255712345678');
+// A customer you have
+$known = $client->customers->getByPhone('255712345678');
 ```
+
+A customer is saved by itself when you collect from a number or make an invoice for one.
 
 ### Invoices
 
 ```php
-// Get next invoice number
-$nextNo = $client->invoices->nextInvoiceNo();
-
-// Create an invoice
-$client->invoices->create([
-    'invoiceNo' => $nextNo,
-    'customerName' => 'Acme Corp',
-    'dueDate' => '2026-05-01',
-    'currency' => 'TZS',
-    'items' => [
-        ['description' => 'Service', 'quantity' => 1, 'unitPrice' => 500000],
+$invoice = $client->invoices->create([
+    'type' => 'INVOICE',
+    'customer' => [
+        'firstname' => 'John',
+        'lastname' => 'Doe',
+        'phoneNumber' => '255712345678',
     ],
+    'items' => [
+        ['name' => 'Web development', 'description' => 'Web development', 'quantity' => 1, 'unit_price' => 500000, 'tax_code' => 1],
+    ],
+    'due_date' => '2027-05-01',
 ]);
 
-$client->invoices->list();
-$client->invoices->get('invoice_id');
-$client->invoices->getByNumber('INV-001');
-$client->invoices->update('invoice_id', ['dueDate' => '2026-06-01']);
+// Cash, or a transfer that did not come through Malipopay
 $client->invoices->recordPayment([
-    'invoiceId' => 'invoice_id',
+    'invoice_no' => 'INV-0042',
     'amount' => 500000,
-    'paymentMethod' => 'mobile_money',
+    'channel' => 'CASH',
 ]);
-$client->invoices->approveDraft(['invoiceId' => 'invoice_id']);
 ```
 
-### Products
+Every field is in the [invoice guide](docs/invoices.md).
+
+### Products and tariffs
 
 ```php
-$client->products->create([
-    'name' => 'Premium Plan',
-    'price' => 100000,
-    'currency' => 'TZS',
+$products = $client->products->list();
+$product = $client->products->get('64a1b2c3d4e5f6a7b8c9d0e1');
+
+// What a payment of this size costs
+$tariffs = $client->transactions->tariffs([
+    'amount' => 50000,
+    'provider' => 'Vodacom',
+    'category' => 'C2B',
+    'network' => 'on',
 ]);
-
-$client->products->list();
-$client->products->get('product_id');
-$client->products->getByNumber('PROD-001');
-$client->products->update([...]);
-```
-
-### Transactions
-
-```php
-$client->transactions->list();
-$client->transactions->get('txn_id');
-$client->transactions->search(['type' => 'credit', 'from' => '2026-01-01']);
-$client->transactions->paginate(['page' => 1, 'limit' => 50]);
-$client->transactions->tariffs();
 ```
 
 ### Account
 
 ```php
-$client->account->transactions();
-$client->account->searchTransactions(['from' => '2026-01-01']);
-$client->account->getTransaction('txn_id');
 $client->account->reconciliation();
 $client->account->financialPosition();
 $client->account->incomeStatement();
@@ -187,23 +137,56 @@ $client->account->generalLedger();
 $client->account->trialBalance();
 ```
 
+These calls take no filters: they return the whole report. `account->searchReconciliation` does not work yet: use `account->reconciliation`.
+
+### Calls that need a dashboard sign-in
+
+These calls are in the SDK, but the server answers an API key with an error. They need a dashboard sign-in and are not open to API keys yet. Use the [dashboard](https://app.malipopay.co.tz) for now.
+
+| Call | What it does |
+| --- | --- |
+| `payments->disburse` | Send money out |
+| `payments->approve` | Approve a payout |
+| `payments->confirmApproval` | Confirm an approval with its code |
+| `payments->dashboard` | Totals for the dashboard |
+| `payments->report` | The payment report |
+| `customers->create` | Add a customer |
+| `customers->list` | List your customers |
+| `customers->search` | Search your customers |
+| `invoices->update` | Change an invoice |
+| `invoices->approveDraft` | Turn a draft into an invoice |
+| `invoices->nextInvoiceNo` | The next invoice number |
+| `invoices->dashboard` | Invoice totals |
+| `products->create` | Add a product |
+| `products->update` | Change a product |
+| `transactions->list` | List transactions |
+| `transactions->get` | One transaction |
+| `transactions->search` | Search transactions |
+| `transactions->paginate` | Transactions of a period |
+| `account->transactions` | Account transactions |
+| `account->searchTransactions` | Search account transactions |
+| `account->getTransaction` | One account transaction |
+
 ### SMS
 
 ```php
 $client->sms->send([
-    'to' => '255712345678',
+    'sender' => 'MYSHOP',
+    'phoneNumber' => '255712345678',
     'message' => 'Your payment of TZS 50,000 was received.',
 ]);
 
 $client->sms->sendBulk([
-    'recipients' => ['255712345678', '255713456789'],
+    'sender' => 'MYSHOP',
+    'phoneNumber' => ['255712345678', '255713456789'],
     'message' => 'Bulk message',
 ]);
 
 $client->sms->schedule([
-    'to' => '255712345678',
+    'sender' => 'MYSHOP',
+    'phoneNumber' => ['255712345678'],
     'message' => 'Scheduled message',
-    'sendAt' => '2026-04-15T09:00:00Z',
+    'date' => '2026-04-15T09:00:00Z',
 ]);
 
 $client->sms->list();
@@ -232,44 +215,50 @@ $signature = $_SERVER['HTTP_X_MALIPOPAY_SIGNATURE'] ?? '';
 try {
     $event = $client->webhooks->constructEvent($payload, $signature);
 
-    switch ($event['type']) {
-        case 'payment.completed':
-            // Handle completed payment
+    switch ($event['event']) {
+        case 'payment.confirmed':
+            // Also comes for a part payment. orderTotal is yours: what the order costs in your own records.
+            $total = orderTotal($event['customerReference'] ?? null);
+            $paid = in_array($event['status'], ['SUCCESSFUL', 'PAID'], true);
+            if ($paid && $total !== null && $event['amount'] >= $total) {
+                error_log("Paid in full: {$event['reference']}, {$event['amount']}");
+            } else {
+                error_log("Not paid in full: {$event['reference']}, {$event['amount']}, {$event['status']}");
+            }
             break;
         case 'payment.failed':
-            // Handle failed payment
+            error_log("Not paid: {$event['reference']}. {$event['message']}");
             break;
-        case 'collection.completed':
-            // Handle completed collection
+        case 'payout.confirmed':
+            error_log("Payout arrived: {$event['reference']}");
             break;
-        case 'disbursement.completed':
-            // Handle completed disbursement
-            break;
-        case 'invoice.paid':
-            // Handle paid invoice
-            break;
+        default:
+            error_log("Nothing to do for {$event['event']}");
     }
 
     http_response_code(200);
 } catch (\Malipopay\Exceptions\MalipopayException $e) {
-    http_response_code(400);
+    http_response_code(401);
 }
 ```
 
 ### Webhook Event Types
 
-| Event | Description |
-|---|---|
-| `payment.initiated` | Payment has been initiated |
-| `payment.completed` | Payment completed successfully |
-| `payment.failed` | Payment failed |
-| `payment.reversed` | Payment was reversed |
-| `collection.completed` | Collection completed |
-| `collection.failed` | Collection failed |
-| `disbursement.completed` | Disbursement completed |
-| `disbursement.failed` | Disbursement failed |
-| `invoice.paid` | Invoice was fully paid |
-| `invoice.overdue` | Invoice is overdue |
+| Event | When |
+| --- | --- |
+| `payment.confirmed` | Money arrived. `status` is `SUCCESSFUL` or `PAID`, or `PARTIAL` when only part of the amount has arrived |
+| `payment.failed` | A collection failed, was rejected, was cancelled or expired |
+| `payment.refunded` | A collection was refunded or reversed, in whole or in part. `amount` is what went back: compare it with what was paid |
+| `payout.approved` | A payout was approved. The money has not arrived yet |
+| `payout.confirmed` | A payout arrived |
+| `payout.failed` | A payout failed |
+| `deposit.received` | You added money to your own wallet at a bank. It belongs to no order |
+| `invoice.created`, `invoice.updated`, `invoice.paid`, `invoice.cancelled` | An invoice changed. The details are in `invoice` |
+| `sms.delivered`, `sms.failed` | An SMS was delivered, or was not |
+
+Nothing is sent while a payment is still waiting or being processed.
+
+The fields, and how to handle a message that arrives twice, are in the [webhook guide](docs/webhooks.md).
 
 ## Error Handling
 
@@ -288,7 +277,7 @@ try {
 } catch (ValidationException $e) {
     // 422 - Check $e->getFields() for field-level errors
 } catch (RateLimitException $e) {
-    // 429 - Retry after $e->getRetryAfter() seconds
+    // 429 - Wait $e->getRetryAfter() seconds
 } catch (MalipopayException $e) {
     // Any other API error
     echo $e->getMessage();
@@ -305,8 +294,8 @@ try {
 | `NotFoundException` | 404 | Resource not found |
 | `ValidationException` | 422 | Validation failed (check `getFields()`) |
 | `RateLimitException` | 429 | Rate limit exceeded (check `getRetryAfter()`) |
-| `ApiException` | 5xx | Server error |
-| `ConnectionException` | - | Network/timeout error |
+| `ApiException` | 5xx | Server error. A payment may exist: check its status first |
+| `ConnectionException` | - | No answer. A payment may exist: check its status first |
 
 ## Testing
 

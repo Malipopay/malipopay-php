@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Malipopay\Resources;
 
+use Malipopay\Filters;
 use Malipopay\HttpClient;
 
 class Products
@@ -17,6 +18,7 @@ class Products
 
     /**
      * Create a product.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -34,7 +36,7 @@ class Products
      */
     public function list(?array $params = null): mixed
     {
-        return $this->http->get('/api/v1/product', $params);
+        return $this->http->get('/api/v1/product', Filters::paged($params));
     }
 
     /**
@@ -59,6 +61,7 @@ class Products
 
     /**
      * Update a product.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed

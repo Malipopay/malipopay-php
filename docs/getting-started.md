@@ -4,7 +4,7 @@
 
 Before installing the SDK, make sure your environment meets these requirements:
 
-- **PHP 8.0 or higher** -- The SDK uses modern PHP features like readonly properties and named arguments.
+- **PHP 8.1 or higher** -- The SDK uses modern PHP features like readonly properties and named arguments.
 - **Composer** -- PHP's dependency manager. Install it from [getcomposer.org](https://getcomposer.org).
 - **ext-curl** -- Required for HTTP communication with the Malipopay API.
 - **ext-json** -- Required for encoding and decoding API request/response payloads.
@@ -48,8 +48,7 @@ $malipopay = new Malipopay('your-api-key');
 
 $payment = $malipopay->payments->collect([
     'amount'   => 5000,
-    'phone'    => '255712345678',
-    'provider' => 'Vodacom',      // M-Pesa
+    'phoneNumber' => '255712345678',
 ]);
 
 echo "Payment reference: " . $payment['reference'];
@@ -90,10 +89,10 @@ $malipopay = new Malipopay('your-api-key', [
 
 ## What's Next?
 
-- [Payments](payments.md) -- Collect mobile money, disburse funds, verify transactions.
-- [Customers](customers.md) -- Create and manage customer records.
-- [Invoices](invoices.md) -- Generate invoices with line items and tax.
+- [Payments](payments.md) -- Collect from a phone, share payment links, check a payment.
+- [Customers](customers.md) -- Check a number, and look a customer up.
+- [Invoices](invoices.md) -- Bill a customer, and record what they pay.
 - [SMS](sms.md) -- Send transactional and bulk SMS messages.
 - [Webhooks](webhooks.md) -- Receive real-time payment notifications.
 - [Error Handling](error-handling.md) -- Handle failures gracefully.
-- [Configuration](configuration.md) -- Fine-tune timeouts, retries, and more.
+- [Configuration](configuration.md) -- Set the timeout, and what is repeated.

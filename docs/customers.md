@@ -1,169 +1,62 @@
 # Customers
 
-The Customers resource lets you create, retrieve, search, and verify customer records in Malipopay. Storing customers centrally means you can associate payments and invoices with known identities, avoid asking for phone numbers repeatedly, and build a clearer picture of your transaction history.
+A customer is saved by itself when you collect from a phone number or make an invoice for one. You do not have to add it first.
 
-All customer methods are accessed via `$malipopay->customers`.
+## Check a phone number
 
-## Creating a Customer
+Gives the name the network has for the number. If you have no customer with this number yet, it is saved as one.
 
 ```php
 use Malipopay\Malipopay;
-use Malipopay\Exceptions\ValidationException;
-use Malipopay\Exceptions\MalipopayException;
 
-$malipopay = new Malipopay('your-api-key');
+$malipopay = new Malipopay(getenv('MALIPOPAY_API_KEY'));
 
-try {
-    $customer = $malipopay->customers->create([
-        'name'        => 'Juma Hamisi',
-        'phoneNumber' => '255712345678',
-        'email'       => 'juma.hamisi@example.com',
-        'address'     => 'Mikocheni, Dar es Salaam',
-    ]);
+$customer = $malipopay->customers->verify('255712345678');
 
-    echo "Customer created: " . $customer['customerNo'] . "\n";
-} catch (ValidationException $e) {
-    // Missing or invalid fields
-    echo "Validation error: " . $e->getMessage() . "\n";
-    if ($e->getFields()) {
-        print_r($e->getFields());
-    }
-} catch (MalipopayException $e) {
-    echo "Error: " . $e->getMessage() . "\n";
-}
+echo $customer['firstname'] . "\n";
+echo $customer['lastname'] . "\n";
+echo $customer['mno'] . "\n"; // the mobile network
 ```
 
-### Why Create Customers?
+When the network gives no name, the answer is a customer called `Malipo` `Pay`, with `business_name` set to `Malipopay`. That means "name not known", so do not show it as the customer's name.
 
-You can collect payments without creating a customer record first -- just pass the phone number directly to `payments->collect()`. However, creating customers is useful when:
-
-- You need to track payment history per person.
-- You send recurring invoices and want to pre-fill recipient details.
-- You want to verify a customer's mobile money identity before charging them.
-- Your business has a CRM and you want a single customer ID that ties your system to Malipopay.
-
-## Retrieving a Customer
-
-### By ID
-
-Every customer gets a unique Malipopay ID when created:
+## Get a customer
 
 ```php
+// By the id Malipopay gave it
 $customer = $malipopay->customers->get('64a1b2c3d4e5f6a7b8c9d0e1');
-echo $customer['name'] . " - " . $customer['phoneNumber'] . "\n";
+
+// By phone number
+$byPhone = $malipopay->customers->getByPhone('255712345678');
+
+// By customer number (customer_no)
+$byNumber = $malipopay->customers->getByNumber('X7K2QF');
 ```
 
-### By Customer Number
+You only get customers of your own business.
+An unknown phone number or customer number gives an empty answer, and an unknown id a not-found error.
 
-Malipopay assigns a human-readable customer number (e.g., `CUST-0001`):
+| Field | |
+| --- | --- |
+| `_id` | The customer's id |
+| `customer_no` | The customer's number |
+| `firstname`, `lastname` | The name |
+| `business_name` | The business's name, if there is one |
+| `phoneNumber` | Like `255712345678` |
+| `mno` | The mobile network |
+| `email` | If there is one |
 
-```php
-$customer = $malipopay->customers->getByNumber('CUST-0001');
-```
+## Calls that need a dashboard sign-in
 
-### By Phone Number
+These calls are in the SDK, but the server answers an API key with an error. They need a dashboard sign-in and are not open to API keys yet. Use the [dashboard](https://app.malipopay.co.tz) for now.
 
-Look up a customer using their Tanzanian phone number:
+| Call | What it does |
+| --- | --- |
+| `customers->create` | Add a customer |
+| `customers->list` | List your customers |
+| `customers->search` | Search your customers |
 
-```php
-$customer = $malipopay->customers->getByPhone('255712345678');
-```
+## Next
 
-This is particularly handy when a customer calls in and you need to pull up their record quickly.
-
-## Listing Customers
-
-```php
-// List all customers (paginated)
-$customers = $malipopay->customers->list();
-
-foreach ($customers['items'] as $customer) {
-    echo $customer['customerNo'] . " - " . $customer['name'] . "\n";
-}
-
-// With pagination
-$customers = $malipopay->customers->list([
-    'page'  => 2,
-    'limit' => 50,
-]);
-```
-
-## Searching Customers
-
-Search across customer name, phone number, email, or customer number:
-
-```php
-$results = $malipopay->customers->search([
-    'query' => 'Juma',
-]);
-
-foreach ($results as $customer) {
-    echo $customer['name'] . " (" . $customer['phoneNumber'] . ")\n";
-}
-```
-
-Search is useful for building auto-complete features in your UI or for support agents looking up customers.
-
-## Verifying a Customer
-
-Verification checks whether a phone number is registered on a mobile money network and returns the registered name. This helps you confirm that the phone number your customer provided is legitimate before charging them.
-
-```php
-try {
-    $verification = $malipopay->customers->verify('255712345678');
-
-    echo "Registered name: " . $verification['name'] . "\n";
-    echo "Network: " . $verification['provider'] . "\n";
-} catch (MalipopayException $e) {
-    echo "Verification failed: " . $e->getMessage() . "\n";
-}
-```
-
-### When to Verify
-
-- **Before first payment:** Verify the number to make sure the customer is reachable on mobile money.
-- **During onboarding:** Show the customer their registered name and ask them to confirm -- this builds trust and reduces disputes.
-- **Fraud prevention:** If the registered name doesn't match what the customer told you, investigate before processing the transaction.
-
-## Complete Example: Onboarding Flow
-
-```php
-use Malipopay\Malipopay;
-use Malipopay\Exceptions\MalipopayException;
-use Malipopay\Exceptions\NotFoundException;
-
-$malipopay = new Malipopay('your-api-key');
-$phone = '255712345678';
-
-// 1. Check if the customer already exists
-try {
-    $existing = $malipopay->customers->getByPhone($phone);
-    echo "Welcome back, " . $existing['name'] . "!\n";
-    $customerId = $existing['_id'];
-} catch (NotFoundException $e) {
-    // 2. New customer -- verify their phone first
-    try {
-        $verification = $malipopay->customers->verify($phone);
-        echo "We found you as: " . $verification['name'] . "\n";
-    } catch (MalipopayException $e) {
-        echo "Could not verify phone number.\n";
-    }
-
-    // 3. Create the customer record
-    $customer = $malipopay->customers->create([
-        'name'        => 'Juma Hamisi',
-        'phoneNumber' => $phone,
-        'email'       => 'juma@example.com',
-    ]);
-
-    $customerId = $customer['_id'];
-    echo "Customer created: " . $customer['customerNo'] . "\n";
-}
-
-// 4. Now collect a payment from this customer
-$payment = $malipopay->payments->collect([
-    'amount'   => 10000,
-    'phone'    => $phone,
-    'provider' => 'Vodacom',
-]);
-```
+- [Payments](./payments.md): collect from a customer
+- [Invoices](./invoices.md): bill a customer

@@ -15,17 +15,31 @@ use Malipopay\Exceptions\ValidationException;
 
 class HttpClient
 {
+    private const READ_RETRIES = 2;
+    private const READ_TIMEOUT = 30;
+    /**
+     * The server gives up after 60 seconds and says so with a 504. Waiting a
+     * little longer gets that answer, instead of both sides giving up at once.
+     */
+    private const SEND_TIMEOUT = 65;
+
     private string $baseUrl;
     private string $apiKey;
-    private int $timeout;
+    private ?int $timeout;
     private int $retries;
 
-    public function __construct(string $baseUrl, string $apiKey, int $timeout = 30, int $retries = 2)
+    /**
+     * @param int|null $timeout In seconds, for every call (null: 30 for a read, 65
+     *                          for the rest).
+     * @param int|null $retries For reads only (null: 2). Everything else is
+     *                          sent once.
+     */
+    public function __construct(string $baseUrl, string $apiKey, ?int $timeout = null, ?int $retries = null)
     {
         $this->baseUrl = rtrim($baseUrl, '/');
         $this->apiKey = $apiKey;
         $this->timeout = $timeout;
-        $this->retries = $retries;
+        $this->retries = $retries ?? self::READ_RETRIES;
     }
 
     /**
@@ -105,7 +119,7 @@ class HttpClient
         curl_setopt_array($ch, [
             CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => $this->timeout,
+            CURLOPT_TIMEOUT => $this->timeoutFor($method, $url),
             CURLOPT_CONNECTTIMEOUT => 10,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_CUSTOMREQUEST => $method,
@@ -121,15 +135,13 @@ class HttpClient
         if ($response === false || $curlErrno !== 0) {
             curl_close($ch);
 
-            if ($attempt < $this->retries) {
+            if ($attempt < $this->retriesFor($method, $url)) {
                 $delay = min(1000 * (2 ** $attempt), 10000);
                 usleep($delay * 1000);
                 return $this->request($method, $url, $body, $attempt + 1);
             }
 
-            throw new ConnectionException(
-                $curlError ?: 'Connection failed'
-            );
+            throw $this->unanswered($curlError ?: 'Connection failed', $method, $url);
         }
 
         $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -140,7 +152,7 @@ class HttpClient
         curl_close($ch);
 
         if ($httpCode >= 400) {
-            if ($attempt < $this->retries && $this->isRetryable($httpCode)) {
+            if ($attempt < $this->retriesFor($method, $url) && $this->isRetryable($httpCode)) {
                 $delay = min(1000 * (2 ** $attempt), 10000);
                 usleep($delay * 1000);
                 return $this->request($method, $url, $body, $attempt + 1);
@@ -174,6 +186,55 @@ class HttpClient
             ),
             default => new ApiException($message, $httpCode, $parsed['code'] ?? null),
         };
+    }
+
+    /**
+     * Only reads are repeated, whatever the merchant set.
+     *
+     * A 429 follows the same rule. Nothing is created when the rate limit
+     * answers, but it asks for a 60 second wait, so repeating after a second or
+     * two only adds refused requests. On payments->retry it means a prompt is
+     * already out.
+     */
+    private function retriesFor(string $method, string $url): int
+    {
+        return $this->isRead($method, $url) ? $this->retries : 0;
+    }
+
+    private function timeoutFor(string $method, string $url): int
+    {
+        return $this->timeout ?? ($this->isRead($method, $url) ? self::READ_TIMEOUT : self::SEND_TIMEOUT);
+    }
+
+    /**
+     * Whether a request only reads, so that sending it again changes nothing.
+     * The HTTP method is not enough: GET /payment/retry/{reference} sends the
+     * payer a new prompt.
+     */
+    private function isRead(string $method, string $url): bool
+    {
+        return $method === 'GET' && !str_contains($this->pathOf($url), '/payment/retry/');
+    }
+
+    private function pathOf(string $url): string
+    {
+        return explode('?', substr($url, strlen($this->baseUrl)))[0];
+    }
+
+    /**
+     * The error for a request that got no answer and may have been carried out.
+     */
+    private function unanswered(string $message, string $method, string $url): ConnectionException
+    {
+        if ($this->isRead($method, $url)) {
+            return new ConnectionException($message);
+        }
+
+        $advice = str_contains($this->pathOf($url), '/payment')
+            ? 'The payment may exist: check its status by reference before trying again.'
+            : 'The request may have been carried out: check before trying again.';
+
+        return new ConnectionException(rtrim($message, '.') . '. ' . $advice);
     }
 
     private function isRetryable(int $status): bool

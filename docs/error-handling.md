@@ -30,8 +30,7 @@ $malipopay = new Malipopay('your-api-key');
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 15000,
-        'phone'    => '255712345678',
-        'provider' => 'Vodacom',
+        'phoneNumber' => '255712345678',
     ]);
 } catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
@@ -53,8 +52,7 @@ use Malipopay\Exceptions\AuthenticationException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 10000,
-        'phone'    => '255754123456',
-        'provider' => 'Airtel',
+        'phoneNumber' => '255754123456',
     ]);
 } catch (AuthenticationException $e) {
     // Your API key is wrong or has been revoked
@@ -73,26 +71,19 @@ try {
 
 ### PermissionException (403)
 
-Thrown when your API key is valid but doesn't have permission to perform the requested action.
+Your API key is valid but may not do this.
 
 ```php
 use Malipopay\Exceptions\PermissionException;
 
 try {
-    $result = $malipopay->payments->disburse([
-        'amount'   => 500000,
-        'phone'    => '255712345678',
-        'provider' => 'Vodacom',
-    ]);
+    $link = $malipopay->payments->createLink(['amount' => 50000, 'phoneNumber' => '255712345678']);
 } catch (PermissionException $e) {
-    // Your account doesn't have disbursement enabled
     error_log("Permission denied: " . $e->getMessage());
 }
 ```
 
-**Common causes:**
-- Disbursement is not enabled for your account (contact Malipopay support).
-- Your account is on a plan that doesn't include the requested feature.
+Some calls are not open to API keys yet. They are listed under "Calls that need a dashboard sign-in" in the [README](../README.md).
 
 ### NotFoundException (404)
 
@@ -123,8 +114,7 @@ use Malipopay\Exceptions\ValidationException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => -500,              // Negative amount
-        'phone'    => '07123',           // Too short
-        'provider' => 'InvalidNetwork',  // Not a valid provider
+        'phoneNumber' => '07123',           // Too short
     ]);
 } catch (ValidationException $e) {
     echo "Validation failed: " . $e->getMessage() . "\n";
@@ -141,9 +131,8 @@ try {
 
 **Common causes:**
 - Phone number is not in the `255xxxxxxxxx` format (12 digits, starting with 255).
-- Amount is zero, negative, or below the minimum for the provider.
+- Amount is zero, negative, or not a number.
 - Required fields are missing.
-- Provider value doesn't match one of: `Vodacom`, `Airtel`, `Tigo`, `Halotel`, `TTCL`.
 
 ### RateLimitException (429)
 
@@ -155,8 +144,7 @@ use Malipopay\Exceptions\RateLimitException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 5000,
-        'phone'    => '255712345678',
-        'provider' => 'Vodacom',
+        'phoneNumber' => '255712345678',
     ]);
 } catch (RateLimitException $e) {
     // Back off and retry after the suggested wait time
@@ -172,7 +160,7 @@ try {
 
 ### ApiException (5xx)
 
-Thrown when the Malipopay server encounters an internal error. These are transient -- retrying usually works.
+Thrown when the Malipopay server encounters an internal error. The payment may still have been created, so [check before you send it again](#when-a-payment-call-gets-no-clear-answer).
 
 ```php
 use Malipopay\Exceptions\ApiException;
@@ -180,18 +168,17 @@ use Malipopay\Exceptions\ApiException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 20000,
-        'phone'    => '255678901234',
-        'provider' => 'Tigo',
+        'phoneNumber' => '255678901234',
     ]);
 } catch (ApiException $e) {
-    // Server-side error -- safe to retry
+    // Server-side error. The payment may exist: check before sending again
     error_log("Malipopay server error: " . $e->getMessage());
 }
 ```
 
 ### ConnectionException
 
-Thrown when the SDK can't connect to the Malipopay API at all -- DNS failure, network timeout, SSL error, etc.
+Thrown when the SDK gets no answer from the Malipopay API: DNS failure, network timeout, SSL error, etc. After a timeout the payment may exist, so [check before you send it again](#when-a-payment-call-gets-no-clear-answer).
 
 ```php
 use Malipopay\Exceptions\ConnectionException;
@@ -199,11 +186,10 @@ use Malipopay\Exceptions\ConnectionException;
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 8000,
-        'phone'    => '255624567890',
-        'provider' => 'Halotel',
+        'phoneNumber' => '255624567890',
     ]);
 } catch (ConnectionException $e) {
-    // Network issue -- check your server's internet connection
+    // No answer. The payment may exist: check before sending again
     error_log("Connection failed: " . $e->getMessage());
 }
 ```
@@ -233,8 +219,7 @@ $malipopay = new Malipopay('your-api-key');
 try {
     $result = $malipopay->payments->collect([
         'amount'   => 30000,
-        'phone'    => '255712345678',
-        'provider' => 'Vodacom',
+        'phoneNumber' => '255712345678',
     ]);
 
     echo "Payment initiated: " . $result['reference'] . "\n";
@@ -259,15 +244,15 @@ try {
     echo "Not found: " . $e->getMessage() . "\n";
 
 } catch (RateLimitException $e) {
-    // Too many requests -- wait and retry
-    echo "Rate limited. Retry in " . $e->getRetryAfter() . "s\n";
+    // Too many requests -- wait before sending more
+    echo "Rate limited. Wait " . $e->getRetryAfter() . "s\n";
 
 } catch (ApiException $e) {
-    // Malipopay server error -- safe to retry with backoff
+    // Malipopay server error. The payment may exist: check before sending again
     echo "Server error: " . $e->getMessage() . "\n";
 
 } catch (ConnectionException $e) {
-    // Network issue -- check connectivity
+    // No answer. The payment may exist: check before sending again
     echo "Network error: " . $e->getMessage() . "\n";
 
 } catch (MalipopayException $e) {
@@ -276,61 +261,53 @@ try {
 }
 ```
 
-## Retry Strategies
+## When a Payment Call Gets No Clear Answer
 
-Not every error should be retried. Here's a guide:
-
-| Exception | Retry? | Strategy |
-|-----------|--------|----------|
-| `AuthenticationException` | No | Fix your API key. |
-| `PermissionException` | No | Contact Malipopay support to enable the feature. |
-| `NotFoundException` | No | The resource doesn't exist. Check the ID/reference. |
-| `ValidationException` | No | Fix the request parameters. |
-| `RateLimitException` | Yes | Wait for `getRetryAfter()` seconds, then retry. |
-| `ApiException` | Yes | Retry with exponential backoff (1s, 2s, 4s, 8s). |
-| `ConnectionException` | Yes | Retry with backoff. Check network if it persists. |
-
-### Exponential Backoff Example
+A `ConnectionException` (timeout or lost connection) or an `ApiException` (5xx, such as a `504`) means "not known". It does not mean that the payment failed: Malipopay may have created it and sent the prompt. Read the payment by its reference, and never send it again:
 
 ```php
 use Malipopay\Exceptions\ApiException;
 use Malipopay\Exceptions\ConnectionException;
-use Malipopay\Exceptions\RateLimitException;
 
-function collectWithRetry(Malipopay $malipopay, array $params, int $maxRetries = 3): array
-{
-    $attempt = 0;
+// Your own reference, saved before you call. It is how you find the payment again.
+$reference = 'ORDER-5678';
 
-    while (true) {
-        try {
-            return $malipopay->payments->collect($params);
-
-        } catch (RateLimitException $e) {
-            $attempt++;
-            if ($attempt > $maxRetries) {
-                throw $e;
-            }
-            sleep($e->getRetryAfter());
-
-        } catch (ApiException | ConnectionException $e) {
-            $attempt++;
-            if ($attempt > $maxRetries) {
-                throw $e;
-            }
-            $delay = min(pow(2, $attempt), 30); // 2s, 4s, 8s... max 30s
-            sleep($delay);
-        }
-        // All other exceptions propagate immediately -- they won't succeed on retry
-    }
+try {
+    $malipopay->payments->collect([
+        'reference' => $reference,
+        'amount'    => 25000,
+        'phoneNumber' => '255712345678',
+    ]);
+} catch (ConnectionException | ApiException $e) {
+    // No clear answer. Look it up.
+    $found = $malipopay->payments->search(['customerReference' => $reference]);
+    // A payment is there ($found['docs'] is not empty): follow its status. Do not collect again.
+    // Nothing is there yet: look again in a few minutes. Do not send it again.
 }
-
-// Usage
-$result = collectWithRetry($malipopay, [
-    'amount'   => 25000,
-    'phone'    => '255712345678',
-    'provider' => 'Vodacom',
-]);
 ```
+
+Two things make this work:
+
+- **Send your own `reference` with every payment**, unique for each order, and save it before the call. Malipopay stores it as `customerReference`. It is a label for finding the payment; it does not stop a second one.
+- **Check the status before you act.** A payment that is still pending can be paid at any moment.
+
+If nothing has appeared after 10 minutes, let a person check the payments in your dashboard before anyone starts a new one.
+
+For a payout, look at its status before you approve or send it again.
+
+## What to Do After Each Exception
+
+The SDK repeats reads by itself, up to 2 times. Calls that create, send or change something are always sent once. [`retries`](configuration.md#automatic-retries) changes the number for reads only.
+
+| Exception | Send the payment again? |
+|-----------|-------------------------|
+| `AuthenticationException` | No. Fix your API key. |
+| `PermissionException` | No. Contact Malipopay support to enable the feature. |
+| `NotFoundException` | No. The resource doesn't exist. Check the ID or reference. |
+| `ValidationException` | After you fix the request parameters. |
+| `RateLimitException` | After `getRetryAfter()` seconds (60 if it is empty). The limit refuses a request before any payment is made. On `payments->retry`, it means a prompt is already on its way: wait for its result. |
+| `ApiException` | Only after a check by reference shows no payment. |
+| `ConnectionException` | Only after a check by reference shows no payment. |
 
 ## Common Errors and Solutions
 
@@ -338,8 +315,4 @@ $result = collectWithRetry($malipopay, [
 |---------------|-------|----------|
 | `Invalid API key` | Wrong or expired key | Regenerate the key in the dashboard |
 | `Phone number must start with 255` | Phone not in international format | Use `255712345678`, not `0712345678` |
-| `Amount must be at least 1000` | Amount below the minimum | Check the minimum for the provider |
-| `Invalid provider` | Typo in the provider name | Use one of: `Vodacom`, `Airtel`, `Tigo`, `Halotel`, `TTCL` |
-| `Insufficient balance` | Your Malipopay account balance is too low for a disbursement | Top up your account in the dashboard |
-| `Duplicate reference` | You sent the same reference twice | Use a unique reference for each payment |
-| `Request timeout` | The API didn't respond in time | Increase the `timeout` option or retry |
+| `Request timeout` | The API didn't respond in time | For a payment, check its status by reference first. Then increase the `timeout` option |

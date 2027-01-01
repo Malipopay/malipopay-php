@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Malipopay\Resources;
 
+use Malipopay\Filters;
 use Malipopay\HttpClient;
 
 class Invoices
@@ -34,7 +35,7 @@ class Invoices
      */
     public function list(?array $params = null): mixed
     {
-        return $this->http->get('/api/v1/invoice', $params);
+        return $this->http->get('/api/v1/invoice', Filters::paged($params));
     }
 
     /**
@@ -59,6 +60,7 @@ class Invoices
 
     /**
      * Update an invoice.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -81,6 +83,7 @@ class Invoices
 
     /**
      * Approve a draft invoice.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -92,6 +95,7 @@ class Invoices
 
     /**
      * Get the next invoice number.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @return mixed
      */
@@ -102,6 +106,7 @@ class Invoices
 
     /**
      * Get invoice dashboard summary.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @return mixed
      */

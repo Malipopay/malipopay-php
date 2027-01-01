@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Malipopay\Resources;
 
+use Malipopay\Filters;
 use Malipopay\HttpClient;
 
 class Sms
@@ -23,7 +24,7 @@ class Sms
      */
     public function send(array $params): mixed
     {
-        return $this->http->post('/sms/', $params);
+        return $this->http->post('/api/v1/sms', $params);
     }
 
     /**
@@ -34,7 +35,7 @@ class Sms
      */
     public function sendBulk(array $params): mixed
     {
-        return $this->http->post('/sms/bulk', $params);
+        return $this->http->post('/api/v1/sms/bulk', $params);
     }
 
     /**
@@ -45,7 +46,7 @@ class Sms
      */
     public function schedule(array $params): mixed
     {
-        return $this->http->post('/sms/schedule', $params);
+        return $this->http->post('/api/v1/sms/schedule', $params);
     }
 
     /**
@@ -56,7 +57,7 @@ class Sms
      */
     public function list(?array $params = null): mixed
     {
-        return $this->http->get('/sms/', $params);
+        return $this->http->get('/api/v1/sms', Filters::paged($params));
     }
 
     /**
@@ -66,7 +67,7 @@ class Sms
      */
     public function get(string $id): mixed
     {
-        return $this->http->get('/sms/' . urlencode($id));
+        return $this->http->get('/api/v1/sms/' . urlencode($id));
     }
 
     /**
@@ -77,6 +78,6 @@ class Sms
      */
     public function search(array $params): mixed
     {
-        return $this->http->get('/sms/search', $params);
+        return $this->http->get('/api/v1/sms/search', Filters::paged($params));
     }
 }

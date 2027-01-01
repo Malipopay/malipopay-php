@@ -13,122 +13,64 @@ use Malipopay\Exceptions\MalipopayException;
 $malipopay = new Malipopay('your-api-key');
 
 try {
-    $result = $malipopay->sms->send([
-        'to'      => '255712345678',
-        'message' => 'Your payment of TZS 25,000 has been received. Reference: PAY-2024-00123. Thank you!',
+    $malipopay->sms->send([
+        'sender'      => 'MYSHOP',
+        'phoneNumber' => '255712345678',
+        'message'     => 'Your payment of TZS 25,000 has been received. Reference: PAY-2024-00123. Thank you!',
     ]);
 
-    echo "Message ID: " . $result['messageId'] . "\n";
-    echo "Status: " . $result['status'] . "\n";
+    echo "SMS sent\n";
 } catch (MalipopayException $e) {
     echo "SMS failed: " . $e->getMessage() . "\n";
 }
 ```
 
-### With a Custom Sender ID
+The fields:
 
-If you have a registered sender ID, use it instead of the default:
-
-```php
-$result = $malipopay->sms->send([
-    'to'       => '255754123456',
-    'message'  => 'Your order #4521 has been shipped. Track it at https://yourshop.co.tz/track/4521',
-    'senderId' => 'YOURSHOP',
-]);
-```
+| Field | Meaning |
+|-------|---------|
+| `sender` | Your registered sender ID |
+| `phoneNumber` | The number, as `255xxxxxxxxx` |
+| `message` | The text |
 
 ## Bulk SMS
 
-Send the same message to multiple recipients at once. This is much more efficient than looping through individual `send()` calls:
+Send the same message to several people in one call. `phoneNumber` is a list here, and the message can have up to 255 characters:
 
 ```php
 try {
-    $result = $malipopay->sms->sendBulk([
-        'to' => [
-            '255712345678',
-            '255754987654',
-            '255678901234',
-            '255624567890',
-        ],
-        'message'  => 'Reminder: Your subscription renews tomorrow. Make sure your M-Pesa has sufficient balance.',
-        'senderId' => 'MYSERVICE',
+    $malipopay->sms->sendBulk([
+        'sender'      => 'MYSERVICE',
+        'phoneNumber' => ['255712345678', '255754987654', '255678901234'],
+        'message'     => 'Reminder: Your subscription renews tomorrow. Make sure your M-Pesa has sufficient balance.',
     ]);
 
-    echo "Batch ID: " . $result['batchId'] . "\n";
-    echo "Total recipients: " . $result['totalRecipients'] . "\n";
-    echo "Accepted: " . $result['accepted'] . "\n";
-    echo "Rejected: " . $result['rejected'] . "\n";
+    echo "Accepted\n";
 } catch (MalipopayException $e) {
     echo "Bulk SMS failed: " . $e->getMessage() . "\n";
 }
 ```
 
-### Bulk with Personalized Messages
-
-If you need different messages for each recipient, send an array of individual message objects:
-
-```php
-$result = $malipopay->sms->sendBulk([
-    'messages' => [
-        [
-            'to'      => '255712345678',
-            'message' => 'Hello Juma, your invoice INV-0042 for TZS 500,000 is due on April 30.',
-        ],
-        [
-            'to'      => '255754987654',
-            'message' => 'Hello Amina, your invoice INV-0043 for TZS 250,000 is due on April 30.',
-        ],
-        [
-            'to'      => '255678901234',
-            'message' => 'Hello Baraka, your invoice INV-0044 for TZS 175,000 is due on April 30.',
-        ],
-    ],
-    'senderId' => 'MYSERVICE',
-]);
-```
+To send each person their own text, call `send()` once for each of them.
 
 ## Scheduled SMS
 
-Send a message at a specific date and time in the future:
+Send a message later. `phoneNumber` is a list here too, and `date` is the time in ISO 8601 format:
 
 ```php
-$result = $malipopay->sms->schedule([
-    'to'          => '255712345678',
-    'message'     => 'Good morning! Your appointment at Muhimbili Clinic is today at 10:00 AM. Reply YES to confirm.',
-    'senderId'    => 'CLINIC',
-    'scheduledAt' => '2024-04-15T07:00:00+03:00',  // EAT timezone
-]);
-
-echo "Scheduled message ID: " . $result['messageId'] . "\n";
-echo "Scheduled for: " . $result['scheduledAt'] . "\n";
-```
-
-### Scheduling Bulk SMS
-
-Combine scheduling with bulk sending for campaigns:
-
-```php
-$result = $malipopay->sms->scheduleBulk([
-    'to' => [
-        '255712345678',
-        '255754987654',
-        '255678901234',
-    ],
-    'message'     => 'Flash sale! 30% off all items this weekend at Kariakoo Market. Shop now at https://yourshop.co.tz',
-    'senderId'    => 'YOURSHOP',
-    'scheduledAt' => '2024-04-19T09:00:00+03:00',  // Friday morning
+$malipopay->sms->schedule([
+    'sender'      => 'CLINIC',
+    'phoneNumber' => ['255712345678'],
+    'message'     => 'Good morning! Your appointment at Muhimbili Clinic is today at 10:00 AM.',
+    'date'        => '2027-04-15T07:00:00+03:00',
 ]);
 ```
 
-## Checking SMS Status
-
-After sending, you can check whether the message was delivered:
+## Finding a Message
 
 ```php
-$status = $malipopay->sms->getStatus($result['messageId']);
-
-echo "Status: " . $status['status'] . "\n";           // DELIVERED, SENT, FAILED, PENDING
-echo "Delivered at: " . ($status['deliveredAt'] ?? 'N/A') . "\n";
+$messages = $malipopay->sms->list(['page' => 1, 'limit' => 25]);
+$message = $malipopay->sms->get('64a1b2c3d4e5f6a7b8c9d0e1');
 ```
 
 ## Sender ID Guidelines
@@ -138,7 +80,6 @@ A sender ID is the name that appears as the "from" field on the recipient's phon
 - **Maximum 11 characters** -- alphanumeric, no spaces or special characters.
 - **Must be registered** -- contact Malipopay support to register your sender ID before using it.
 - **Approval takes 1-3 business days** -- plan ahead when setting up a new sender ID.
-- **Default sender ID** -- if you don't specify one, Malipopay uses a shared default.
 
 Good sender IDs: `MYSHOP`, `CLINICTZ`, `BARAKA`, `PAYALERT`
 
@@ -156,18 +97,19 @@ $malipopay = new Malipopay('your-api-key');
 try {
     $payment = $malipopay->payments->collect([
         'amount'   => 45000,
-        'phone'    => '255712345678',
-        'provider' => 'Vodacom',
+        'phoneNumber' => '255712345678',
     ]);
 
     $reference = $payment['reference'];
 
-    // 2. After payment confirmation (e.g., in a webhook handler), send a receipt
-    $malipopay->sms->send([
-        'to'       => '255712345678',
-        'message'  => "Payment confirmed! TZS 45,000 received. Ref: {$reference}. Thank you for shopping with us.",
-        'senderId' => 'MYSHOP',
-    ]);
+    // 2. The customer has not paid yet. Send the receipt from your webhook handler,
+    //    when the whole order is paid (see paidInFull in the webhook guide):
+    //
+    //    $malipopay->sms->send([
+    //        'sender'      => 'MYSHOP',
+    //        'phoneNumber' => $event['customer']['phoneNumber'],
+    //        'message'     => "Payment confirmed! TZS {$event['amount']} received. Ref: {$event['reference']}.",
+    //    ]);
 
 } catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";

@@ -1,10 +1,7 @@
 <?php
 
 /**
- * Example: Create and manage an invoice via Malipopay
- *
- * This example shows how to create an invoice, retrieve it,
- * and record a payment against it.
+ * Example: make an invoice, and record a payment in cash.
  */
 
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -17,51 +14,31 @@ $client = new Malipopay('your_api_key_here', [
 ]);
 
 try {
-    // Get the next available invoice number
-    $nextNo = $client->invoices->nextInvoiceNo();
-    echo "Next invoice number: $nextNo\n";
-
-    // Create an invoice
+    // The customer is saved by itself, by phone number
     $invoice = $client->invoices->create([
-        'invoiceNo' => $nextNo,
-        'customerName' => 'Acme Corp Ltd',
-        'customerEmail' => 'billing@acmecorp.co.tz',
-        'customerPhone' => '255712345678',
-        'dueDate' => '2026-05-12',
-        'currency' => 'TZS',
-        'items' => [
-            [
-                'description' => 'Web Development Services',
-                'quantity' => 1,
-                'unitPrice' => 2500000,
-            ],
-            [
-                'description' => 'Hosting (12 months)',
-                'quantity' => 12,
-                'unitPrice' => 50000,
-            ],
+        'type' => 'INVOICE',  // leave it out to make a draft
+        'customer' => [
+            'firstname' => 'Juma',
+            'lastname' => 'Bakari',
+            'phoneNumber' => '255712345678',
         ],
-        'notes' => 'Payment due within 30 days.',
+        'items' => [
+            ['name' => 'Website', 'description' => 'Website development', 'quantity' => 1, 'unit_price' => 2000000, 'tax_code' => 1],
+            ['name' => 'Hosting', 'description' => 'Hosting, per month', 'quantity' => 12, 'unit_price' => 50000, 'tax_code' => 1],
+        ],
+        'due_date' => '2027-02-15',
+        'notes' => 'Thank you for your business',
     ]);
 
-    echo "Invoice created!\n";
-    echo "Invoice ID: " . $invoice['_id'] . "\n";
-    echo "Invoice No: " . $invoice['invoiceNo'] . "\n";
+    echo "Invoice: " . $invoice['invoice_no'] . "\n";
+    echo "Total: " . $invoice['total'] . "\n";
 
-    // List all invoices
-    $invoices = $client->invoices->list(['page' => 1, 'limit' => 10]);
-    echo "Total invoices: " . count($invoices) . "\n";
-
-    // Record a partial payment
+    // The customer paid a part in cash
     $client->invoices->recordPayment([
-        'invoiceId' => $invoice['_id'],
-        'amount' => 1000000,
-        'paymentMethod' => 'mobile_money',
-        'reference' => 'MPESA-TXN-12345',
+        'invoice_no' => $invoice['invoice_no'],
+        'amount' => 500000,
+        'channel' => 'CASH',
     ]);
-
-    echo "Payment recorded successfully.\n";
-
 } catch (MalipopayException $e) {
     echo "Error: " . $e->getMessage() . "\n";
 }

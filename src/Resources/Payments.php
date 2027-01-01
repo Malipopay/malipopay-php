@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Malipopay\Resources;
 
+use Malipopay\Filters;
 use Malipopay\HttpClient;
 
 class Payments
@@ -39,6 +40,7 @@ class Payments
 
     /**
      * Disburse funds.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -87,7 +89,7 @@ class Payments
      */
     public function list(?array $params = null): mixed
     {
-        return $this->http->get('/api/v1/payment', $params);
+        return $this->http->get('/api/v1/payment', Filters::paged(Filters::dated($params)));
     }
 
     /**
@@ -98,11 +100,12 @@ class Payments
      */
     public function search(array $params): mixed
     {
-        return $this->http->get('/api/v1/payment/search', $params);
+        return $this->http->get('/api/v1/payment/search', Filters::paged(Filters::dated($params)));
     }
 
     /**
      * Approve a payment.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -114,6 +117,7 @@ class Payments
 
     /**
      * Confirm a payment approval.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
@@ -157,6 +161,7 @@ class Payments
 
     /**
      * Get payment dashboard summary.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @return mixed
      */
@@ -167,12 +172,13 @@ class Payments
 
     /**
      * Generate a payment report.
+     * Needs a dashboard sign-in, not open to API keys yet.
      *
      * @param array<string, mixed> $params
      * @return mixed
      */
     public function report(array $params): mixed
     {
-        return $this->http->post('/api/v1/payment/report', $params);
+        return $this->http->post('/api/v1/payment/report', Filters::report($params));
     }
 }

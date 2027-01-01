@@ -22,8 +22,7 @@ Pass an associative array as the second argument to customize behavior:
 $malipopay = new Malipopay('your-api-key', [
     'environment'    => 'uat',
     'base_url'       => null,
-    'timeout'        => 30,
-    'retries'        => 2,
+    'timeout'        => 90,
     'webhook_secret' => 'whsec_your_webhook_secret',
 ]);
 ```
@@ -34,8 +33,8 @@ $malipopay = new Malipopay('your-api-key', [
 |--------|------|---------|-------------|
 | `environment` | `string` | `'production'` | Which Malipopay environment to connect to. Accepts `'production'` or `'uat'`. |
 | `base_url` | `string\|null` | `null` | Override the base URL entirely. When set, this takes precedence over `environment`. |
-| `timeout` | `int` | `30` | HTTP request timeout in seconds. |
-| `retries` | `int` | `0` | Number of automatic retries for transient errors (5xx, timeouts). |
+| `timeout` | `int\|null` | 30 for reads, 65 for the rest | How long to wait for an answer, in seconds. See [Timeout](#timeout-configuration). |
+| `retries` | `int` | `2` | How often a read is repeated. Payments are always sent once. See [Automatic Retries](#automatic-retries). |
 | `webhook_secret` | `string\|null` | `null` | Your webhook signing secret, used by `WebhookVerifier`. |
 
 ## Environment Selection
@@ -107,63 +106,36 @@ When `base_url` is set, the `environment` option is ignored. The SDK sends all r
 
 ## Timeout Configuration
 
-The default timeout is 30 seconds. Mobile money transactions can take time because they involve USSD prompts on the customer's phone, so avoid setting this too low:
+How long to wait for an answer, in seconds. After that, the SDK throws a `ConnectionException`. Leave it out, and the SDK waits:
+
+- **30 seconds for a read**, such as `list`, `get`, `search` and `verify`.
+- **65 seconds for everything that is sent once**: a payment, a payout, a link, an invoice, an SMS. Our server itself gives up after 60 seconds and says so with a `504`. At 65 you still get that answer.
+
+A value you set applies to every call. Do not go under 65 on the client you use for payments:
 
 ```php
-// Increase timeout for slow networks
-$malipopay = new Malipopay('your-api-key', [
-    'timeout' => 60,  // 60 seconds
-]);
+$malipopay = new Malipopay('your-api-key', ['timeout' => 90]);
 ```
 
-If a request exceeds the timeout, the SDK throws a `ConnectionException`.
-
-**Recommended values:**
-- Normal API calls (list, search, verify): 15-30 seconds.
-- Payment collection (waiting for USSD): 30-60 seconds.
-- If you're behind a corporate proxy or firewall, increase to 60 seconds.
+**A timeout or a `504` on a payment means "not known".** It does not cancel the payment, and the customer may still get the prompt and pay. Read the payment by its reference, and never send it again: see [Error Handling](error-handling.md#when-a-payment-call-gets-no-clear-answer).
 
 ## Automatic Retries
 
-The SDK can automatically retry requests that fail due to transient errors (HTTP 5xx, network timeouts). The retry count does not include the initial attempt:
+How often a read is repeated by itself. The default is 2, and `0` repeats nothing. Reads are `list`, `get`, `search` and `verify`.
+
+**This never applies to payments.** A payment, a payout, a link, `payments->retry`, an invoice, an SMS and every other call that creates, sends or changes something is sent once, whatever you set.
+
+A repeat happens after a 429, a 5xx or a timeout, and waits 1 second, 2 seconds, 4 seconds and so on. Other errors (401, 403, 404, 422) are never repeated.
+
+Do not repeat payment calls in your own code either. When an answer is lost, the payment may already exist. Each repeat can make another payment and put another prompt on your customer's phone. Your `reference` does not prevent this. What to do instead is in [Error Handling](error-handling.md#when-a-payment-call-gets-no-clear-answer).
+
+To repeat reads more often:
 
 ```php
-$malipopay = new Malipopay('your-api-key', [
-    'retries' => 3,  // Initial attempt + up to 3 retries = 4 total attempts
-]);
+$client = new Malipopay('your-api-key', ['retries' => 4]);
 ```
 
-Retries use exponential backoff (1 second, 2 seconds, 4 seconds, etc.). Only transient errors are retried -- client errors like 401, 403, 404, and 422 are never retried because they won't succeed without changing the request.
-
-> **Note:** If you implement your own retry logic (see [Error Handling](error-handling.md)), set `retries` to `0` to avoid double-retrying.
-
-## PHP cURL Configuration
-
-Under the hood, the SDK uses PHP's cURL extension. If you need to customize cURL behavior -- for example, to use a proxy or disable SSL verification during local development -- you can pass cURL options:
-
-```php
-$malipopay = new Malipopay('your-api-key', [
-    'curl_options' => [
-        CURLOPT_PROXY     => 'http://proxy.yourcompany.com:8080',
-        CURLOPT_PROXYAUTH => CURLAUTH_BASIC,
-    ],
-]);
-```
-
-### Disabling SSL Verification (Development Only)
-
-During local development with self-signed certificates, you may need to disable SSL verification. Never do this in production:
-
-```php
-// DEVELOPMENT ONLY -- do not use in production
-$malipopay = new Malipopay('your-uat-api-key', [
-    'environment'  => 'uat',
-    'curl_options' => [
-        CURLOPT_SSL_VERIFYPEER => false,
-        CURLOPT_SSL_VERIFYHOST => 0,
-    ],
-]);
-```
+Before version 1.2.0 the default of 2 applied to payments too. On an older version, set `'retries' => 0` on the client you use for payments.
 
 ## Full Configuration Example
 
@@ -178,8 +150,7 @@ use Malipopay\Malipopay;
 
 $malipopay = new Malipopay(getenv('MALIPOPAY_API_KEY'), [
     'environment'    => getenv('MALIPOPAY_ENV') ?: 'production',
-    'timeout'        => (int) (getenv('MALIPOPAY_TIMEOUT') ?: 30),
-    'retries'        => (int) (getenv('MALIPOPAY_RETRIES') ?: 2),
+    'timeout'        => (int) (getenv('MALIPOPAY_TIMEOUT') ?: 90),
     'webhook_secret' => getenv('MALIPOPAY_WEBHOOK_SECRET'),
 ]);
 ```
@@ -189,14 +160,13 @@ And the corresponding `.env` file:
 ```ini
 MALIPOPAY_API_KEY=mpk_live_abc123def456
 MALIPOPAY_ENV=production
-MALIPOPAY_TIMEOUT=30
-MALIPOPAY_RETRIES=2
+MALIPOPAY_TIMEOUT=90
 MALIPOPAY_WEBHOOK_SECRET=whsec_abc123def456
 ```
 
 ## What's Next?
 
 - [Getting Started](getting-started.md) -- Install the SDK and make your first payment.
-- [Payments](payments.md) -- Collect and disburse funds.
+- [Payments](payments.md) -- Collect money and share payment links.
 - [Webhooks](webhooks.md) -- Receive real-time payment notifications.
 - [Error Handling](error-handling.md) -- Understand and handle API errors.
